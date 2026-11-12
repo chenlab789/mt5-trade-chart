@@ -1,0 +1,92 @@
+<!doctype html><html lang="th"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>สถิติ — XAU Trade Replay</title>
+<link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&family=Noto+Sans+Thai:wght@400;500;600;700&display=swap" rel="stylesheet"><link rel="stylesheet" href="style.css">
+<style>
+.grp{padding:8px 0}.grp h4{font-size:13px;font-weight:600;color:var(--mute2);margin:14px 26px 4px;text-transform:uppercase;letter-spacing:.04em}
+.row{display:flex;justify-content:space-between;align-items:center;padding:12px 26px;position:relative;transition:background .2s;cursor:default}
+.row:hover{background:#f7f8fa}.row+.row:before{content:"";position:absolute;top:0;left:26px;right:0;border-top:1px solid #f0f0f2}
+.row span{font-size:15.5px}.row span i{display:block;font-style:normal;font-size:12px;color:var(--mute2)}.row b{font-size:17px;font-weight:600}
+.vs{display:grid;grid-template-columns:1fr 1fr;gap:20px}
+.side{padding:28px 30px}.side .hd{display:flex;justify-content:space-between;align-items:baseline}
+.side .v{font-size:52px;font-weight:700;letter-spacing:-.04em;margin:6px 0 16px}
+.cmpr{display:grid;grid-template-columns:repeat(3,1fr);gap:14px}.cmpr small{display:block;font-size:13px;color:var(--mute)}.cmpr b{font-size:20px}
+.gb{display:grid;grid-template-columns:90px 1fr 92px 46px;gap:12px;align-items:center;padding:9px 0;font-size:14.5px;border-radius:10px;transition:background .2s}
+.gb:hover{background:#f7f8fa}.gb .t2{height:10px;border-radius:99px;background:#f0f0f3;position:relative}.gb .t2 i{position:absolute;top:0;bottom:0;border-radius:99px}
+#pb{position:relative}.pbar .pr{transition:opacity .2s,transform .5s var(--ease),filter .2s}.pbar:hover .pr{opacity:.35}.pbar .pg:hover .pr{opacity:1;transform:scaleY(1.04);filter:drop-shadow(0 6px 10px rgba(0,0,0,.18))}
+.rv:not(.on) .pbar .pr{transform:scaleY(0)}.bars{height:240px}.bars .tipb{position:absolute;bottom:calc(100% + 8px);left:50%;transform:translateX(-50%) translateY(4px);opacity:0;pointer-events:none;background:#fff;border:1px solid var(--sep);border-radius:10px;padding:6px 10px;font-size:12.5px;white-space:nowrap;box-shadow:0 10px 24px rgba(0,0,0,.12);transition:opacity .2s,transform .2s var(--ease);z-index:3}
+.bars .bc:hover .tipb{opacity:1;transform:translateX(-50%)}
+.tbs{display:flex;gap:34px;flex-wrap:wrap}.tbs small{display:block;font-size:13px}.tbs b{font-size:22px;letter-spacing:-.02em}
+.tbsvg .tbr{transition:opacity .2s,filter .2s}.tbsvg:hover .tbr{opacity:.35}.tbsvg .tbg:hover .tbr{opacity:1;filter:drop-shadow(0 4px 8px rgba(0,0,0,.2))}.tbsvg .tbg{cursor:pointer}
+</style></head><body>
+<div class="in">
+ <div class="hero rv" style="padding-bottom:10px"><div class="eyebrow" id="sey"></div><div class="h1" style="font-size:80px">ได้คืน <span class="w num" id="pfh"></span> เท่า<br>ทุกดอลลาร์ที่เสีย</div><p class="lead" id="ld"></p></div>
+
+ <section class="s"><h2 class="st rv">ตัวเลขครบชุด. <span>แบบรายงาน MT5 ชี้ชื่อเพื่อดูคำอธิบาย</span></h2><div class="bento" id="sum"></div></section>
+ <section class="s"><h2 class="st rv">Buy เทียบ Sell. <span>ฝั่งไหนทำเงิน</span></h2><div class="vs" id="vs"></div></section>
+ <section class="s"><div style="display:flex;justify-content:space-between;align-items:flex-end;gap:20px;flex-wrap:wrap" class="rv"><h2 class="st">ผลรายไม้. <span>เรียงตามเวลา</span></h2></div>
+  <div class="b rv" style="padding:24px 30px 18px"><div class="tbs num" id="tbs"></div><div id="tb" style="position:relative;margin-top:14px"></div><div class="xax num" id="tbx" style="margin-top:8px"></div></div></section>
+ <section class="s"><h2 class="st rv">MFE · MAE. <span>ไม้วิ่งไปไกลแค่ไหนก่อนปิด</span></h2>
+  <div class="bento"><div class="b c6 lift rv"><div class="bt">MFE เทียบกำไรจริง</div><div class="m" style="font-size:14.5px;margin-bottom:10px">เส้นประ = ปิดตรงจุดที่บวกสุดพอดี · จุดห่างใต้เส้น = ปล่อยกำไรหลุดมือ · กดจุดเพื่อเปิดไม้</div><div id="s1"></div></div>
+   <div class="b c6 lift rv" style="transition-delay:.06s"><div class="bt">MAE เทียบกำไรจริง</div><div class="m" style="font-size:14.5px;margin-bottom:10px">ไม้ชนะส่วนใหญ่ติดลบไม่เกินแค่ไหน = ใช้ดูระยะ SL · กดจุดเพื่อเปิดไม้</div><div id="s2"></div></div>
+   <div class="b c12 rv" id="mm" style="display:grid;grid-template-columns:repeat(5,1fr);gap:20px"></div></div></section>
+ <section class="s"><h2 class="st rv">แยกตามช่วง. <span>เวลาไหน วันไหน ถือนานแค่ไหนถึงได้</span></h2><div class="bento" id="by"></div></section>
+ <footer>Drawdown คิดจาก balance ของไม้ที่ปิดแล้ว ไม่ใช่ equity ระหว่างถือ · ดูทุกบัญชี = ค่าของบัญชีที่ร่วงหนักสุด · Sharpe/AHPR/GHPR คิดต่อไม้ ไม่ปรับเป็นรายปี · พรีวิว v4</footer></div>
+<script src="../data.js"></script><script src="app.js"></script>
+<script>
+nav('stats','สถิติ');
+const S=ALL;$('#sey').textContent='สถิติ · '+SELNAME;$('#pfh').textContent=fmtF(S.pf);$('#ld').innerHTML=`Profit Factor <b class="num">${fmtF(S.pf)}</b> · วินเรท <b class="num">${fmt(S.wr,1)}%</b> · RR <b class="num">${fmtF(S.rr)}</b> จาก <b class="num">${S.n}</b> ไม้`;
+// balance-based extras
+const {mdd,mddP,R}=BAL;
+const mu=avg(R,x=>x),sd=Math.sqrt(sum(R,x=>(x-mu)**2)/(R.length-1)),ghpr=Math.exp(avg(R,x=>Math.log(1+x)));
+const runs=[];let cu=null;for(const t of T){const w=t.profit>0;if(!cu||cu.w!==w){cu={w,n:0,s:0};runs.push(cu)}cu.n++;cu.s+=t.profit}
+const RW=runs.filter(r=>r.w),RL=runs.filter(r=>!r.w),mx=(a,f)=>a.reduce((b,r)=>!b||f(r)>f(b)?r:b,null)||{n:0,s:0},cw=mx(RW,r=>r.n),cl=mx(RL,r=>r.n),cp=mx(RW,r=>r.s),cs=mx(RL,r=>-r.s);
+const row=(th,en,v,c='',tip='')=>`<div class="row"${tip?` title="${tip}"`:''}><span>${th}<i>${en}</i></span><b class="num ${c}">${v}</b></div>`;
+const card=(h,rows,d)=>`<div class="b c4 lift rv grp" style="padding:8px 0 10px;transition-delay:${d}s"><h4>${h}</h4>${rows}</div>`;
+$('#sum').innerHTML=card('กำไร',row('กำไรสุทธิ','Total Net Profit',money(S.net),'w')+row('กำไรรวมไม้ชนะ','Gross Profit',money(S.gw),'w')+row('ขาดทุนรวมไม้แพ้','Gross Loss',money(-S.gl),'l')+row('Profit Factor','กำไรรวม ÷ ขาดทุนรวม',fmtF(S.pf))+row('ได้เฉลี่ยต่อไม้','Expected Payoff',money(S.exp),'w')+row('Recovery Factor','กำไรสุทธิ ÷ Max DD',mdd?fmt(S.net/mdd):'–')+row('Sharpe (ต่อไม้)','ผลตอบแทนเฉลี่ย ÷ ความผันผวน',sd?fmt(mu/sd):'–')+row('LR Correlation','ใกล้ 1 = กราฟขึ้นเรียบ',fmt((()=>{let c=0;const y=T.map(t=>c+=t.profit),n=y.length,xm=(n-1)/2,ym=avg(y,v=>v);return sum(y.map((v,i)=>(i-xm)*(v-ym)),v=>v)/Math.sqrt(sum(y.map((v,i)=>(i-xm)**2),v=>v)*sum(y,v=>(v-ym)**2))})())),0)+
+ card('ไม้',row('จำนวนไม้','Total Trades',S.n)+row('วินเรท','Profit Trades',`${S.w} (${fmt(S.wr,1)}%)`,'w')+row('ไม้แพ้','Loss Trades',`${S.n-S.w} (${fmt(100-S.wr,1)}%)`,'l')+row('ไม้ได้ใหญ่สุด','Largest Profit',money(S.best.profit),'w')+row('ไม้เสียใหญ่สุด','Largest Loss',money(S.worst.profit),'l')+row('กำไรเฉลี่ยไม้ชนะ','Average Profit',money(S.aw),'w')+row('ขาดทุนเฉลี่ยไม้แพ้','Average Loss',money(-S.al),'l')+row('RR เฉลี่ย','ชนะเฉลี่ย ÷ แพ้เฉลี่ย',fmtF(S.rr))+row('ได้เฉลี่ยกี่ R','จากไม้ที่รู้ SL '+S.nR+' ไม้',fmtR(S.avgR),cls(S.avgR||0))+row('ถือเฉลี่ย','Average Holding',dur(S.hold)),.06)+
+ card('ติดกัน · ร่วง',row('ชนะติดกันนานสุด','Max Consecutive Wins',`${cw.n} ไม้ (${money(cw.s)})`,'w')+row('แพ้ติดกันนานสุด','Max Consecutive Losses',`${cl.n} ไม้ (${money(cl.s)})`,'l')+row('ชนะติดได้เงินมากสุด','Maximal Consecutive Profit',`${money(cp.s)} (${cp.n})`,'w')+row('แพ้ติดเสียมากสุด','Maximal Consecutive Loss',`${money(cs.s)} (${cs.n})`,'l')+row('Max DD (เงิน)','Balance Drawdown Maximal',money(-mdd),'l')+row('Max DD (%)','Balance Drawdown Relative',fmt(mddP,1)+'%','l')+row('AHPR','โตเฉลี่ยต่อไม้',fmt(1+mu,4))+row('GHPR','โตเฉลี่ยต่อไม้ แบบทบต้น',fmt(ghpr,4)),.12);
+// buy vs sell
+const side=(n,L,d)=>{if(!L.length)return `<div class="b side rv"><span class="tg ${n.toLowerCase()}">${n.toUpperCase()}</span><div class="m" style="margin-top:20px">ช่วงนี้ไม่มีไม้ ${n}</div></div>`;const s=stats(L);return `<div class="b side lift rv" style="transition-delay:${d}s"><div class="hd"><span class="tg ${n.toLowerCase()}" style="font-size:13px;padding:5px 12px">${n.toUpperCase()}</span><span class="m num">${s.n} ไม้</span></div><div class="v num ${cls(s.net)}">${money(s.net)}</div>
+ <div class="track" style="margin-bottom:22px"><i style="width:${Math.max(0,s.net/S.net*100)}%"></i></div>
+ <div class="cmpr num"><div><small>วินเรท</small><b>${fmt(s.wr,0)}%</b></div><div><small>Profit Factor</small><b>${s.pf==null?'–':fmt(s.pf)}</b></div><div><small>ได้เฉลี่ย/ไม้</small><b class="${cls(s.exp)}">${money(s.exp)}</b></div>
+ <div><small>ไม้ได้ใหญ่สุด</small><b class="w">${money(s.best.profit)}</b></div><div><small>ไม้เสียใหญ่สุด</small><b class="l">${money(s.worst.profit)}</b></div><div><small>ถือเฉลี่ย</small><b>${dur(s.hold)}</b></div></div></div>`};
+$('#vs').innerHTML=side('Sell',T.filter(t=>t.side==='sell'),0)+side('Buy',T.filter(t=>t.side==='buy'),.06);
+// period bars
+// ---------- แท่งทีละไม้ ----------
+function tradeBars(){const u='usd';
+ const el=$('#tb'),W=Math.max(300,el.clientWidth),H=280,n=T.length,val=t=>u==='r'?t.R:t.profit,V=T.map(val),ok=V.filter(v=>v!=null);
+ const sa=ok.map(Math.abs).sort((a,b)=>a-b),lim=n<50?Infinity:Math.max(sa[Math.floor(.98*(sa.length-1))]*1.25,1e-9),mx=Math.min(lim,Math.max(0,...ok)),mn=Math.max(-lim,Math.min(0,...ok)),pad=14,Y=v=>pad+(mx-v)/((mx-mn)||1)*(H-2*pad),z=Y(0),cw=W/n,bw=Math.max(1,Math.min(26,cw*.72));
+ const W_=T.filter(t=>t.profit>0),L_=T.filter(t=>t.profit<=0),aw=u==='r'?avg(W_.filter(t=>t.R!=null),t=>t.R):avg(W_,t=>t.profit),al=u==='r'?avg(L_.filter(t=>t.R!=null),t=>t.R):avg(L_,t=>t.profit);
+ const F=v=>money(v),short=v=>(v<0?'−':'+')+'$'+(Math.abs(v)>=1000?fmt(Math.abs(v)/1000,1)+'k':fmt(Math.abs(v),0));
+ let g=`<line x1="0" x2="${W}" y1="${z}" y2="${z}" stroke="#c7c7cc"/>`;
+ if(W_.length&&aw)g+=`<line x1="0" x2="${W}" y1="${Y(aw)}" y2="${Y(aw)}" stroke="#248a3d" stroke-dasharray="5 5" opacity=".55"/><text x="${W-4}" y="${Y(aw)-6}" text-anchor="end" font-size="11.5" fill="#248a3d" stroke="#fff" stroke-width="4" paint-order="stroke">ชนะเฉลี่ย ${F(aw)}</text>`;
+ if(L_.length&&al)g+=`<line x1="0" x2="${W}" y1="${Y(al)}" y2="${Y(al)}" stroke="#e30000" stroke-dasharray="5 5" opacity=".55"/><text x="${W-4}" y="${Y(al)+15}" text-anchor="end" font-size="11.5" fill="#e30000" stroke="#fff" stroke-width="4" paint-order="stroke">แพ้เฉลี่ย ${F(al)}</text>`;
+ const LAB=new Set();{let lastX=-99;T.map((t,i)=>[i,V[i]]).filter(([i,v])=>v!=null&&(v>mx||v<mn)).sort((a,b)=>Math.abs(b[1])-Math.abs(a[1])).forEach(([i])=>{const x=i*cw;if(LAB.size<4&&[...LAB].every(j=>Math.abs(j*cw-x)>48))LAB.add(i)})}
+ g+=T.map((t,i)=>{const v=V[i],x=i*cw+(cw-bw)/2;if(v==null)return `<g class="tbg" data-i="${i}"><rect x="${i*cw}" y="0" width="${cw}" height="${H}" fill="transparent"/><rect x="${x}" y="${z-1.5}" width="${bw}" height="3" rx="1" fill="#d2d2d7"/></g>`;
+  const vc=Math.max(mn,Math.min(mx,v)),cut=vc!==v,y=Math.min(Y(vc),z),h=Math.max(2,Math.abs(Y(vc)-z));return `<g class="tbg" data-i="${i}"><rect x="${i*cw}" y="0" width="${cw}" height="${H}" fill="transparent"/><rect class="tbr" x="${x}" y="${y}" width="${bw}" height="${h}" rx="${Math.min(4,bw/3)}" fill="${v>0?'#34c759':'#ff3b30'}" style="transform-origin:${x+bw/2}px ${z}px"/>${cut&&LAB.has(i)?`<text x="${x+bw/2}" y="${v>0?y-5:y+h+13}" text-anchor="middle" font-size="11" font-weight="700" fill="${v>0?'#248a3d':'#e30000'}">${short(v)}</text>`:''}</g>`}).join('');
+ el.innerHTML=`<svg viewBox="0 0 ${W} ${H}" style="width:100%;height:${H}px;display:block;overflow:visible" class="tbsvg">${g}</svg><div class="tip num"></div>`;
+ const tip=el.querySelector('.tip');el.querySelectorAll('.tbg').forEach(gg=>{const t=T[+gg.dataset.i];
+  gg.onmouseenter=()=>{tip.innerHTML=`<div class="m">ไม้ #${t.i} · ${dts(t.t1)} · ${t.side.toUpperCase()}</div><div><b class="${cls(t.profit)}">${money(t.profit)}</b>${t.R!=null?` · ${fmtR(t.R)}`:u==='r'?' · ไม่รู้ SL':''}</div><div class="m">ถือ ${dur(t.t1-t.t0)}${t.fl.length?' · <span style="color:var(--warn)">'+t.fl.map(f=>FLN[f]).join(', ')+'</span>':''}</div>`;
+   tip.style.display='block';const r=el.getBoundingClientRect(),cx=(+gg.dataset.i+.5)*cw/W*r.width;tip.style.left=Math.max(0,Math.min(r.width-tip.offsetWidth,cx-tip.offsetWidth/2))+'px';tip.style.top=Math.max(-10,(Math.min(Y(V[+gg.dataset.i]??0),z))-tip.offsetHeight-10)+'px'};
+  gg.onmouseleave=()=>tip.style.display='none';gg.onclick=()=>location.href='trades.html#'+t.i});
+ $('#tbx').innerHTML=[0,Math.floor((n-1)/3),Math.floor((n-1)*2/3),n-1].filter((v,i,a)=>a.indexOf(v)===i).map(i=>`<span>#${T[i].i} · ${dmy(T[i].t1)}</span>`).join('');
+ // สรุปเหนือกราฟ
+ const runs=[];let c=null;for(const t of T){const w=t.profit>0;if(!c||c.w!==w){c={w,n:0,s:0};runs.push(c)}c.n++;c.s+=t.profit}
+ const lw=runs.filter(r=>r.w).reduce((a,r)=>r.n>a?r.n:a,0),ll=runs.filter(r=>!r.w).reduce((a,r)=>r.n>a?r.n:a,0),last=runs.at(-1);
+ const big=T.filter(t=>t.profit<0&&al&&val(t)!=null&&val(t)<al*2);
+ $('#tbs').innerHTML=[['ไม้',n],['ชนะติดยาวสุด',lw+' ไม้','w'],['แพ้ติดยาวสุด',ll+' ไม้','l'],['ตอนนี้',`${last.w?'ชนะ':'แพ้'}ติด ${last.n} ไม้`,last.w?'w':'l'],['ไม้ที่เสียเกิน 2 เท่าของแพ้เฉลี่ย',big.length+' ไม้',big.length?'l':'']]
+  .map(([k,v,c])=>`<div><small class="m">${k}</small><b class="${c||''}">${v}</b></div>`).join('')}
+tradeBars();
+addEventListener('resize',()=>{clearTimeout(window._tbt);window._tbt=setTimeout(tradeBars,150)});
+// MFE/MAE
+const P=T.filter(t=>t.mfe!=null);$('#s1').innerHTML=scatter(P.map(t=>({t,x:t.mfe*t.ppt,y:t.profit})),'เคยบวกสุด (MFE)',true);$('#s2').innerHTML=scatter(P.map(t=>({t,x:t.mae*t.ppt,y:t.profit})),'เคยติดลบสุด (MAE)',false);
+$$('circle.sc').forEach(c=>c.onclick=()=>location.href='trades.html#'+c.dataset.i);
+const Wp=P.filter(t=>t.profit>0),Lp=P.filter(t=>t.profit<=0),maeW=Wp.map(t=>t.mae*t.ppt).sort((a,b)=>a-b),q90=maeW[Math.floor(.9*(maeW.length-1))]||0;
+const mm=(k,v,c='')=>`<div><small class="m" style="font-size:13.5px">${k}</small><div class="num ${c}" style="font-size:28px;font-weight:700;letter-spacing:-.02em">${v}</div></div>`;
+$('#mm').innerHTML=mm('ไม้ชนะเคยบวกสุดเฉลี่ย',money(avg(Wp,t=>t.mfe*t.ppt),false),'w')+mm('ไม้แพ้เคยบวกก่อนเฉลี่ย',money(avg(Lp,t=>t.mfe*t.ppt),false))+mm('ไม้ชนะเคยติดลบเฉลี่ย',money(avg(Wp,t=>t.mae*t.ppt),false),'l')+mm('90% ของไม้ชนะติดลบไม่เกิน',money(q90,false),'l')+mm('ไม้แพ้ติดลบสุดเฉลี่ย',money(avg(Lp,t=>t.mae*t.ppt),false),'l');
+// by session/day/hold
+const grp=(f,order)=>{const g={};T.forEach(t=>{const k=f(t);(g[k]=g[k]||[]).push(t)});return order.filter(k=>g[k]).map(k=>[k,stats(g[k])])};
+const sess=t=>{const h=D(t.t0).getUTCHours();return h>=5&&h<14?'เอเชีย':h<20&&h>=14?'ลอนดอน':'นิวยอร์ก'},HB=['< 1 ชม.','1–12 ชม.','12–24 ชม.','1–3 วัน','> 3 วัน'],hb=t=>{const h=(t.t1-t.t0)/3600;return HB[h<1?0:h<12?1:h<24?2:h<72?3:4]};
+const blk=(h,rows,d)=>{const m=Math.max(...rows.map(r=>Math.abs(r[1].net)));return `<div class="b c4 lift rv" style="transition-delay:${d}s"><div class="bt" style="margin-bottom:10px">${h}</div>${rows.map(([k,s])=>`<div class="gb num"><span>${k}</span><span class="t2"><i style="left:0;width:${Math.abs(s.net)/m*100}%;background:${s.net>=0?'var(--win)':'var(--loss)'}"></i></span><b class="${cls(s.net)}" style="text-align:right">${money(s.net)}</b><span class="m" style="text-align:right">${s.n}</span></div>`).join('')}</div>`};
+$('#by').innerHTML=blk('ตามช่วงตลาด',grp(sess,['เอเชีย','ลอนดอน','นิวยอร์ก']),0)+blk('ตามวัน',grp(t=>TD[D(t.t0).getUTCDay()],['จ.','อ.','พ.','พฤ.','ศ.']),.06)+blk('ตามเวลาถือ',grp(hb,HB),.12);
+reveal();
+</script></body></html>

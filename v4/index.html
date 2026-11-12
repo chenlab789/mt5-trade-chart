@@ -1,0 +1,122 @@
+<!doctype html><html lang="th"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>สรุป — XAU Trade Replay</title>
+<link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&family=Noto+Sans+Thai:wght@400;500;600;700&display=swap" rel="stylesheet"><link rel="stylesheet" href="style.css">
+<style>
+.lg div{margin-bottom:14px}.lg small{font-size:13px}.lg b{font-size:26px;letter-spacing:-.02em;display:block}
+.cal{display:grid;grid-template-columns:repeat(7,1fr);gap:6px;margin-top:16px}.cal span{font-size:11px;color:var(--mute2);text-align:center}
+.cal i{height:34px;border-radius:8px;background:#f2f2f5;font-style:normal;font-size:11px;color:#a1a1a6;display:flex;align-items:flex-start;justify-content:flex-end;padding:4px 6px;transition:transform .25s var(--ease),box-shadow .25s}
+.cal i.e{background:transparent}.cal i.x{color:#fff;font-weight:600;cursor:pointer}.cal i.x:hover{transform:scale(1.15);box-shadow:0 6px 14px rgba(0,0,0,.18);z-index:2;position:relative}
+.calh{display:flex;align-items:center;gap:12px;flex-wrap:wrap;margin-bottom:16px}.calh .ttl{font-size:26px;font-weight:700;letter-spacing:-.02em;min-width:110px;text-align:center}
+.navb{all:unset;width:34px;height:34px;border-radius:50%;display:grid;place-items:center;cursor:pointer;font-size:22px;color:var(--acc);transition:background .2s,transform .2s var(--ease)}.navb:hover{background:var(--accbg)}.navb:active{transform:scale(.9)}.navb[disabled]{color:#c7c7cc;pointer-events:none}
+.calw{display:grid;grid-template-columns:1fr 250px;gap:24px}
+.cg{display:grid;grid-template-columns:repeat(7,1fr) 1.15fr;gap:6px}.cg .hd{font-size:12px;color:var(--mute2);text-align:center;padding-bottom:2px}
+.cd{position:relative;height:76px;border-radius:12px;background:#f5f5f7;padding:7px 9px;display:flex;flex-direction:column;justify-content:space-between;transition:transform .25s var(--ease),box-shadow .25s}
+.cd .dn{font-size:12px;color:var(--mute2);font-weight:500}.cd .am{font-size:15px;font-weight:700;letter-spacing:-.01em;text-align:right;white-space:nowrap}.cd .sb{position:absolute;right:9px;top:8px;font-size:10.5px;color:rgba(0,0,0,.45)}
+.cd.e{background:transparent}.cd.x{cursor:default}.cd.x:hover{transform:scale(1.06);box-shadow:0 10px 24px -6px rgba(0,0,0,.22);z-index:3}
+.cd.p .am{color:#1d6b31}.cd.n .am{color:#b30000}.cd.p .dn,.cd.n .dn{color:rgba(0,0,0,.45)}
+.cd.today{box-shadow:0 0 0 2px var(--acc) inset}.cd.today .sb{color:var(--acc);font-weight:600}
+.cd.wk{background:#fff;border:1px dashed #d2d2d7}.cd.wk .dn{color:var(--mute)}
+.cs{display:flex;flex-direction:column;gap:14px}.cs .k small{display:block;font-size:13px;color:var(--mute)}.cs .k b{font-size:28px;letter-spacing:-.02em}
+.ctip{position:absolute;z-index:6;display:none;pointer-events:none;background:rgba(255,255,255,.97);border:1px solid var(--sep);border-radius:12px;padding:9px 12px;font-size:13px;line-height:1.6;box-shadow:0 12px 30px rgba(0,0,0,.14);white-space:nowrap}
+@media(max-width:1000px){.calw{grid-template-columns:1fr}.cd{height:62px}.cd .am{font-size:12.5px}}
+.kv{display:flex;justify-content:space-between;align-items:baseline;margin-top:10px}.kv b{font-size:22px;letter-spacing:-.02em}
+</style></head><body>
+<div class="in">
+ <div class="hero rv"><div class="eyebrow" id="ey"></div><div class="h1 num w" id="net"></div><p class="lead" id="lead"></p></div>
+ <div class="card chartcard rv"><div class="ch-top"><div><div class="bt" style="font-size:19px">กำไรสะสม</div><div class="m" style="font-size:14px">ชี้กราฟเพื่อดูแต่ละไม้ · กดเพื่อเปิดไม้นั้น</div></div><div class="seg" id="eqx"><b data-x="trade">ต่อไม้</b><b data-x="time">ตามเวลา</b></div></div>
+  <div id="eq"></div><div class="xax num" id="xax"></div></div>
+
+ <section class="s"><h2 class="st rv">ไฮไลต์ช่วงนี้. <span>สรุปให้แล้ว ไม่ต้องไล่ตารางเอง</span></h2><div class="hl" id="hl"></div></section>
+ <section class="s"><h2 class="st rv">ตัวเลขหลัก. <span>ทั้งหมดของช่วงที่เลือก</span></h2><div class="bento" id="bento"></div></section>
+ <section class="s"><h2 class="st rv">กำไรรายวัน. <span>คิดจากเงินในพอร์ตจริง รวมไม้ที่ยังไม่ปิด</span></h2><div class="b rv" id="calcard" style="padding:26px 28px 24px"></div></section>
+ <section class="s"><h2 class="st rv">ไม้ล่าสุด. <span>กดแถวเพื่อดูบนกราฟ</span></h2>
+  <div class="b rv" style="padding:14px 28px 22px"><table class="num"><thead><tr><th>ฝั่ง · ราคา</th><th>เปิด</th><th>ถือ</th><th>lot</th><th>ผิดกฎ</th><th>กำไร/ขาดทุน</th></tr></thead><tbody id="rec"></tbody></table><a class="more" href="trades.html" style="margin-top:14px">ดูทั้งหมด ${T.length} ไม้</a></div></section>
+ <footer id="ft">ข้อมูลจริงจาก MT5 · ตัวเลขทั้งหมดคิดจากไม้ที่ปิดแล้ว · พรีวิว v4</footer></div>
+<script src="../data.js"></script><script src="app.js"></script>
+<script>
+nav('index','สรุป');
+const S=ALL,cum=T.reduce((a,t)=>(a.push((a.at(-1)||0)+t.profit),a),[]);
+$('#ey').textContent=`กำไรสุทธิ · ${RANGETXT}`;
+$('#net').textContent=money(S.net);
+$('#lead').innerHTML=`<b class="num">+${fmt(S.net/DEP*100,1)}%</b> ของเงินฝาก · <b class="num">${S.n}</b> ไม้${cum.at(-1)>=Math.max(...cum)?' · ยอดสูงสุดใหม่':''}`;
+function drawEq(){const md=ls('v4-eqx','trade');$$('#eqx b').forEach(b=>b.classList.toggle('on',b.dataset.x===md));
+ equity($('#eq'),T,{hpx:320,mode:md,onClick:t=>location.href='trades.html#'+t.i});
+ $('#xax').innerHTML=md==='time'?[0,1/3,2/3,1].map(f=>`<span>${dmy(T[0].t0+f*(T.at(-1).t1-T[0].t0))}</span>`).join(''):[0,Math.round(T.length/3),Math.round(T.length*2/3),T.length-1].map(i=>`<span>#${i+1} · ${dmy(T[i].t1)}</span>`).join('')}
+drawEq();$('#eqx').onclick=e=>{const b=e.target.closest('b');if(!b)return;lset('v4-eqx',b.dataset.x);drawEq()};
+// ไฮไลต์อัตโนมัติ
+const B=T.filter(t=>t.side==='buy'),Sl=T.filter(t=>t.side==='sell'),sb=stats(B),ss=stats(Sl),tp=ss.net>=sb.net?['Sell',ss,'Buy',sb]:['Buy',sb,'Sell',ss],both=tp[1].net>0&&tp[3].net>0,sh=Math.round(Math.abs(tp[1].net)/((Math.abs(tp[1].net)+Math.abs(tp[3].net))||1)*100);
+const rev=T.filter(t=>t.fl.includes('rev')),rv0=rev.at(-1),dayL=rv0?T.filter(t=>t.acct===rv0.acct&&dkey(t.t0)===dkey(rv0.t0)):[];
+const prevLoss=rv0?TALL.filter(o=>o.acct===rv0.acct&&o.profit<0&&o.t1<=rv0.t0).at(-1):null,gap=prevLoss?Math.round((rv0.t0-prevLoss.t1)/60):0;
+let pk=0,pkI=0,ddI=0,dd=0,ddF=0;cum.forEach((c,i)=>{if(c>pk){pk=c;pkI=i}if(c-pk<dd){dd=c-pk;ddI=i;ddF=pkI}});const pkDD=cum[ddF];const recI=cum.findIndex((c,i)=>i>ddI&&c>=pkDD);
+$('#hl').innerHTML=`
+ <div class="hc lift rv"><div class="k">ฝั่งที่ทำเงิน</div><h3>${both?`กำไร ${sh}% มาจากไม้ ${tp[0]}`:tp[1].net>0?`${tp[0]} ทำกำไร แต่ ${tp[2]} ขาดทุน`:`ไม้ ${tp[0]} เสียน้อยกว่า`}</h3><p class="num">${tp[0]} ${tp[1].n} ไม้ ${money(tp[1].net)} · ${tp[2]} ${tp[3].n} ไม้ ${money(tp[3].net)}</p>
+  <div class="vis"><div class="kv"><span class="m" style="font-size:14px">${tp[0]}</span><b class="num ${cls(tp[1].net)}">${money(tp[1].net)}</b></div><div class="track" style="margin:6px 0 14px"><i style="width:${sh}%;background:${tp[1].net<0?'var(--loss)':'var(--acc)'}"></i></div><div class="kv"><span class="m" style="font-size:14px">${tp[2]}</span><b class="num ${cls(tp[3].net)}">${money(tp[3].net)}</b></div><div class="track" style="margin-top:6px"><i style="width:${100-sh}%;background:${tp[3].net<0?'var(--loss)':'var(--acc3)'}"></i></div></div></div>
+ <div class="hc lift rv" style="transition-delay:.08s"><div class="k warn">ต้องระวัง</div><h3>${rv0?`${dmy(rv0.t0)} เปิดไม้ใหม่${gap<1?'ทันที':` ${gap} นาที`}หลังปิดไม้แพ้`:'ไม่มีไม้แก้มือ'}</h3><p class="num">${rv0?`วันนั้นเปิด ${dayL.length} ไม้ ${sum(dayL,t=>t.profit)<0?'เสียรวม':'ผลรวม'} ${money(sum(dayL,t=>t.profit))} · แก้มือทั้งหมด ${rev.length} ไม้`:''}</p>
+  <div class="vis"><div style="background:#fff8ec;border-radius:14px;padding:14px 16px;font-size:15px"><b>กฎวันนี้</b><span class="m"> · โดน SL แล้ว</span> <b class="num ${SLTODAY>=SET.slDay?'l':''}">${SLTODAY} / ${SET.slDay}</b> <span class="m">ไม้${SLTODAY>=SET.slDay?' · หยุดเทรดวันนี้':''}</span></div></div></div>
+ <div class="hc lift rv" style="transition-delay:.16s"><div class="k">ฟื้นตัว</div><h3>${dd<0?`ร่วง ${money(dd)} แล้ว${recI>0?`ได้คืนหมดใน ${recI-ddI} ไม้`:'ยังไม่ได้คืน'}`:'ยังไม่เคยร่วงจากยอดเลย'}</h3><p class="num">ร่วงจากไม้ #${ddF+1} ถึง #${ddI+1} (${dmy(T[ddF].t1)} – ${dmy(T[ddI].t1)})</p><div class="vis" id="sp"></div></div>`;
+equity($('#sp'),T,{h:120,hpx:110,grid:false,static:true});
+// bento
+const ok=T.filter(t=>!t.fl.length).length,mon={};T.forEach(t=>{const d=D(t.t1),k=d.getUTCFullYear()*12+d.getUTCMonth();mon[k]=(mon[k]||0)+t.profit});const mk=Object.keys(mon).map(Number).slice(-6),mmx=Math.max(...mk.map(k=>Math.abs(mon[k])));
+const fs=x=>String(x).length>9?' style="font-size:34px"':'',cap=S.cap,VC=SEL===String(SET.battle)&&!!VAULT,cw=VC?'c6':'c12';
+$('#bento').innerHTML=`
+ <div class="b c3 lift rv"><small>วินเรท</small><div class="v num">${fmt(S.wr,1)}%</div><div class="d num">ชนะ ${S.w} · แพ้ ${S.n-S.w}</div></div>
+ <div class="b c3 lift rv" style="transition-delay:.05s"><small>Profit Factor</small><div class="v num">${fmtF(S.pf)}</div><div class="d num">เสีย $1 ได้คืน $${fmtF(S.pf)}</div></div>
+ <div class="b c3 lift rv" style="transition-delay:.1s"><small>RR เฉลี่ย</small><div class="v num">${fmtF(S.rr)}</div><div class="d num">ชนะเฉลี่ย ${money(S.aw,false)} · แพ้ ${money(S.al,false)}</div></div>
+ <div class="b c3 lift rv" style="transition-delay:.15s"><small>Max DD</small><div class="v num l"${fs(money(-BAL.mdd))}>${money(-BAL.mdd)}</div><div class="d num">${fmt(BAL.mddP,1)}% ของ balance ตอนนั้น</div></div>
+ <div class="b c7 lift rv"><div class="bt">วินัย</div><div class="m" style="font-size:15px">ทั้งหมด ${S.n} ไม้</div>
+  <div style="display:flex;align-items:center;gap:36px;margin-top:18px">${rings([[ok/S.n,'#fa114f'],[cap/100,'#34c759'],[S.wr/100,'#0a84ff']])}
+  <div class="lg num"><div><small class="m">ไม้ที่ไม่ผิดกฎ</small><b style="color:#fa114f">${ok} / ${S.n}</b></div><div><small class="m">เก็บกำไรได้ จากที่ราคาวิ่งไป</small><b style="color:#28a745">${fmt(cap,0)}%</b></div><div><small class="m">วินเรท</small><b style="color:#0a84ff">${fmt(S.wr,0)}%</b></div>
+  <a class="more" href="discipline.html" style="font-size:15px">ดูว่าผิดกฎตรงไหน</a></div></div></div>
+ <div class="b c5 lift rv" style="transition-delay:.06s"><div class="bt">กำไรรายเดือน</div><div class="m" style="font-size:15px">ชี้แท่งเพื่อดู</div>
+  <div id="mbar" style="margin-top:18px"></div></div>
+ <div class="b ${cw} lift rv" style="transition-delay:.05s"><div class="bt">เงินเข้า-ออก</div><div class="m" style="font-size:15px">${WD>=DEP?'ถอนทุนคืนครบแล้ว':'ทุนยังค้างในพอร์ต'}</div>
+  <div class="num"><div class="kv"><span class="m" style="font-size:14px">ฝากรวม</span><b>${money(DEP,false)}</b></div><div class="kv"><span class="m" style="font-size:14px">ถอนรวม</span><b>${money(WD,false)}</b></div><div class="kv"><span class="m" style="font-size:14px">เงินในพอร์ต</span><b>${money(EQ,false)}</b></div>
+  <div class="kv" style="border-top:1px solid var(--sep);margin-top:14px;padding-top:14px"><span class="m" style="font-size:14px">กำไรจริง</span><b class="w" style="font-size:30px">${money(EQ+WD-DEP)}</b></div></div></div>
+ ${VC&&VAULT?`<div class="b c6 lift rv" style="transition-delay:.1s"><div class="bt">Vault ${SET.vaultPct}%</div><div class="m" style="font-size:15px">โยกกำไรไม้ชนะเข้า #${SET.vault}</div>
+  ${VAULT.owe>0.5?`<div class="v num l" style="margin-top:22px">${money(VAULT.owe,false)}</div><div class="d" style="font-weight:600;color:var(--loss)">ค้างโยก</div>`:`<div class="v num w" style="margin-top:22px">ครบ</div><div class="d">${VAULT.owe<-0.5?'โยกเกินไป '+money(-VAULT.owe,false):'ตรงตามกฎพอดี'}</div>`}
+  <div class="track" style="margin:14px 0 10px"><i style="width:${Math.min(100,VAULT.done/Math.max(VAULT.target,1e-9)*100)}%;background:${VAULT.owe>0.5?'var(--warn)':'var(--win)'}"></i></div>
+  <div class="d num">ต้องโยก ${money(VAULT.target,false)} · โยกแล้ว ${money(VAULT.done,false)}</div>
+  <div class="d num" style="margin-top:4px">${VAULT.lastT?`โยกล่าสุด ${dts(VAULT.lastT.t)} · ${money(-VAULT.lastT.amt,false)}`:'ยังไม่เคยโยก'}${VAULT.since>0?` · ไม้ชนะหลังจากนั้น ${money(VAULT.since,false)}`:''}</div>
+  <div class="m" style="font-size:11.5px;margin-top:8px">คิดจากทุกไม้ของบัญชีนี้ ไม่ขึ้นกับช่วงเวลาที่เลือก</div></div>`:''}`;
+periodBars($('#mbar'),groupBy(T,'m').slice(-6),k=>mY(k),k=>'เดือน '+mY(k),200);
+// ---------- ปฏิทินกำไรรายวัน ----------
+const DPL=dailyPL(),DPK=[...DPL.keys()];let CM=ls('v4-calm','eq'),CY,CMO;{const t=new Date(Date.now()+TZ*3600e3);CY=t.getUTCFullYear();CMO=t.getUTCMonth()}
+const MONTHS=['มกราคม','กุมภาพันธ์','มีนาคม','เมษายน','พฤษภาคม','มิถุนายน','กรกฎาคม','สิงหาคม','กันยายน','ตุลาคม','พฤศจิกายน','ธันวาคม'];
+const short=v=>{const a=Math.abs(v);if(SET.hide)return money(v);return (v<0?'−':'+')+'$'+(a>=10000?fmt(a/1000,1)+'k':a>=1000?fmt(a/1000,2)+'k':fmt(a,a>=100?0:2))};
+function closedByDay(){const m=new Map();TALL.forEach(t=>{const k=dkey(t.t1),o=m.get(k)||{pl:0,nC:0};o.pl+=t.profit;o.nC++;m.set(k,o)});return m}
+const CBD=closedByDay();
+function renderCal(){const src=CM==='eq'?DPL:CBD,first=DPK[0]||dkey(T[0].t1),[fy,fm]=first.split('-').map(Number),now=new Date(Date.now()+TZ*3600e3);
+ const canPrev=CY*12+CMO>fy*12+fm-1,canNext=CY*12+CMO<now.getUTCFullYear()*12+now.getUTCMonth();
+ const dim=new Date(Date.UTC(CY,CMO+1,0)).getUTCDate(),off=(new Date(Date.UTC(CY,CMO,1)).getUTCDay()+6)%7,key=d=>`${CY}-${pad(CMO+1)}-${pad(d)}`;
+ const days=[];for(let d=1;d<=dim;d++){const o=src.get(key(d));days.push(o&&(Math.abs(o.pl)>=0.005||o.nC)?o:null)}
+ const mx=Math.max(1,...days.filter(Boolean).map(o=>Math.abs(o.pl))),tot=sum(days.filter(Boolean),o=>o.pl),pos=days.filter(o=>o&&o.pl>0),neg=days.filter(o=>o&&o.pl<0);
+ const best=days.reduce((b,o,i)=>o&&(!b||o.pl>b[0].pl)?[o,i+1]:b,null),worst=days.reduce((b,o,i)=>o&&(!b||o.pl<b[0].pl)?[o,i+1]:b,null);
+ const todayK=dkey(Math.floor(Date.now()/1000)+TZ*3600);
+ let g=['จ','อ','พ','พฤ','ศ','ส','อา','รวมสัปดาห์'].map(x=>`<div class="hd">${x}</div>`).join(''),wk=0,cells=0;
+ const cell=d=>{const o=days[d-1],k=key(d),tdy=k===todayK,a=o?(.18+.62*Math.min(1,Math.abs(o.pl)/mx)):0;
+  return `<div class="cd${o?' x '+(o.pl>=0?'p':'n'):''}${tdy?' today':''}" data-d="${d}" style="${o?`background:rgba(${o.pl>=0?'52,199,89':'255,59,48'},${a})`:''}"><span class="dn">${d}</span>${o?`<span class="am num">${short(o.pl)}</span>`:''}${tdy?'<span class="sb">วันนี้</span>':o&&o.nO&&CM==='eq'?'<span class="sb">ถือ '+o.nO+' ไม้</span>':''}</div>`};
+ const wkc=()=>{const v=wk;wk=0;return `<div class="cd wk"><span class="dn">สัปดาห์</span>${v?`<span class="am num ${cls(v)}">${short(v)}</span>`:''}</div>`};
+ for(let i=0;i<off;i++){g+='<div class="cd e"></div>';cells++}
+ for(let d=1;d<=dim;d++){g+=cell(d);const o=days[d-1];if(o)wk+=o.pl;cells++;if(cells%7===0)g+=wkc()}
+ if(cells%7){while(cells%7){g+='<div class="cd e"></div>';cells++}g+=wkc()}
+ $('#calcard').innerHTML=`<div class="calh"><button class="navb" id="cp"${canPrev?'':' disabled'} title="เดือนก่อน">‹</button><span class="ttl num">${CMO+1}/${CY}</span><button class="navb" id="cn"${canNext?'':' disabled'} title="เดือนถัดไป">›</button>
+  ${canNext?'<button class="btn ghost" id="ct" style="padding:6px 12px">เดือนนี้</button>':''}<div style="flex:1"></div>
+  <div class="seg" id="cmode"><b data-m="eq" class="${CM==='eq'?'on':''}">ตามพอร์ต</b><b data-m="cl" class="${CM==='cl'?'on':''}">ตามไม้ที่ปิด</b></div></div>
+  <div class="calw"><div style="position:relative"><div class="cg">${g}</div><div class="ctip num" id="ctp"></div></div>
+  <div class="cs num"><div class="k"><small>${CM==='eq'?'พอร์ตเปลี่ยนไปทั้งเดือน':'กำไรไม้ที่ปิดทั้งเดือน'}</small><b class="${cls(tot)}">${money(tot)}</b></div>
+   <div class="k"><small>วันบวก / วันลบ</small><b><span class="w">${pos.length}</span> <span class="m" style="font-size:20px">/</span> <span class="l">${neg.length}</span></b></div>
+   <div class="k"><small>วันที่ดีสุด</small><b class="w" style="font-size:22px">${best&&best[0].pl>0?money(best[0].pl)+` <span class="m" style="font-size:14px">${best[1]}/${CMO+1}</span>`:'–'}</b></div>
+   <div class="k"><small>วันที่แย่สุด</small><b class="l" style="font-size:22px">${worst&&worst[0].pl<0?money(worst[0].pl)+` <span class="m" style="font-size:14px">${worst[1]}/${CMO+1}</span>`:'–'}</b></div>
+   <div class="m" style="font-size:12px;line-height:1.5">${CM==='eq'?'ตามพอร์ต = เงินในพอร์ตตอนสิ้นวัน เทียบเมื่อวาน ไม่นับฝาก/ถอน · ไม้ที่ถือข้ามวันคิดจากราคาปิดของวันนั้น':'ตามไม้ที่ปิด = รวมกำไรของไม้ที่ปิดในวันนั้น'}</div></div></div>`;
+ $('#cp').onclick=()=>{if(--CMO<0){CMO=11;CY--}renderCal()};$('#cn').onclick=()=>{if(++CMO>11){CMO=0;CY++}renderCal()};
+ if($('#ct'))$('#ct').onclick=()=>{CY=now.getUTCFullYear();CMO=now.getUTCMonth();renderCal()};
+ $('#cmode').onclick=e=>{const b=e.target.closest('b');if(!b)return;CM=b.dataset.m;lset('v4-calm',CM);renderCal()};
+ const tp=$('#ctp');$$('#calcard .cd.x').forEach(c=>{c.onmouseenter=()=>{const d=+c.dataset.d,o=days[d-1],r=c.parentElement.parentElement.getBoundingClientRect(),cr=c.getBoundingClientRect();
+   tp.innerHTML=`<b>${TD[new Date(Date.UTC(CY,CMO,d)).getUTCDay()]} ${d}/${CMO+1}/${CY}</b>${o.live?' <span class="m">· ยังไม่จบวัน</span>':''}<br>${CM==='eq'?'พอร์ตเปลี่ยน':'กำไรไม้ที่ปิด'} <b class="${cls(o.pl)}">${money(o.pl)}</b>`+
+    (CM==='eq'?`<br><span class="m">ปิดไม้ ${o.nC} ไม้ ${o.nC?money(o.real):''}${o.nO?` · ถือข้ามวัน ${o.nO} ไม้ ลอย ${money(o.flo)}`:''}</span><br><span class="m">เงินในพอร์ตสิ้นวัน ${money(o.eq,false)}${o.cash?` · ฝาก/ถอน ${money(o.cash)}`:''}</span>`:`<br><span class="m">ปิด ${o.nC} ไม้</span>`);
+   tp.style.display='block';let x=cr.left-r.left+cr.width/2-tp.offsetWidth/2;x=Math.max(0,Math.min(r.width-tp.offsetWidth,x));tp.style.left=x+'px';tp.style.top=(cr.top-r.top-tp.offsetHeight-8)+'px'};
+  c.onmouseleave=()=>tp.style.display='none'})}
+renderCal();
+$('#rec').innerHTML=T.slice(-6).reverse().map(t=>`<tr onclick="location.href='trades.html#${t.i}'"><td><span class="tg ${t.side}">${t.side.toUpperCase()}</span>${fmt(t.entry)} → ${fmt(t.exit)}</td><td>${dts(t.t0)}</td><td>${dur(t.t1-t.t0)}</td><td>${t.vol}</td><td>${t.fl.map(f=>`<span class="flag">${FLN[f]}</span>`).join('')}</td><td class="${cls(t.profit)}">${money(t.profit)}</td></tr>`).join('');
+document.querySelector('.more[href="trades.html"]').textContent=`ดูทั้งหมด ${T.length} ไม้`;
+reveal();
+</script></body></html>

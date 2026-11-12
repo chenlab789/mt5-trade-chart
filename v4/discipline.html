@@ -1,0 +1,52 @@
+<!doctype html><html lang="th"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>วินัย — XAU Trade Replay</title>
+<link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&family=Noto+Sans+Thai:wght@400;500;600;700&display=swap" rel="stylesheet"><link rel="stylesheet" href="style.css">
+<style>
+.rule{display:grid;grid-template-columns:1fr 110px 140px 52px;gap:16px;align-items:center;padding:20px 28px;position:relative;transition:background .2s}
+.rule+.rule:before{content:"";position:absolute;top:0;left:28px;right:28px;border-top:1px solid #f0f0f2}.rule:hover{background:#f9fafb}
+.rule b.h{font-size:18px}.rule .d{font-size:14px;color:var(--mute)}.rule .n{text-align:right;font-size:15px;color:var(--mute)}.rule .p{text-align:right;font-size:20px;font-weight:700}
+.tg2{width:46px;height:28px;border-radius:99px;background:#34c759;position:relative;cursor:pointer;transition:background .25s}.tg2:after{content:"";position:absolute;top:2px;left:20px;width:24px;height:24px;border-radius:50%;background:#fff;box-shadow:0 1px 3px rgba(0,0,0,.25);transition:left .3s var(--ease)}
+.tg2.off{background:#e3e3e8}.tg2.off:after{left:2px}.rule.dim .h,.rule.dim .p{opacity:.4}
+.today{display:grid;grid-template-columns:repeat(4,1fr);gap:20px}@media(max-width:1000px){.today{grid-template-columns:1fr 1fr}}
+.gauge{display:flex;align-items:center;gap:22px}.gauge .big{font-size:52px;font-weight:700;letter-spacing:-.04em;line-height:1}
+.dots{display:flex;gap:8px;margin-top:10px}.dots i{width:30px;height:10px;border-radius:99px;background:#eceef1}.dots i.on{background:var(--acc)}.dots i.bad{background:var(--loss)}
+.cmp{display:grid;grid-template-columns:160px 1fr 170px;gap:16px;align-items:center;padding:13px 0;border-bottom:1px solid #f0f0f2;font-size:15px}.cmp:last-child{border-bottom:0}
+.ifno{display:flex;gap:40px;flex-wrap:wrap;align-items:flex-end}.ifno small{display:block;font-size:14px;color:var(--mute)}.ifno b{font-size:46px;letter-spacing:-.035em}
+</style></head><body>
+<div class="in">
+ <div class="hero rv"><div class="eyebrow" id="dey"></div><div class="h1" style="font-size:84px" id="hh"></div><p class="lead" id="hl2"></p></div>
+
+ <section class="s" style="padding-top:40px"><h2 class="st rv">วันนี้. <span>เช็คก่อนกดเปิดไม้</span></h2><div class="today" id="today"></div></section>
+ <section class="s"><h2 class="st rv">กฎของมึง. <span>ผิดกี่ไม้ เสียไปเท่าไหร่ · เปิดปิดกฎได้</span></h2><div class="b rv" style="padding:6px 0" id="rules"></div>
+  <div class="b rv" style="margin-top:20px;background:#1d1d1f;color:#fff" id="ifno"></div></section>
+ <section class="s"><h2 class="st rv">30 วันล่าสุด เทียบก่อนหน้า. <span>ดีขึ้นหรือแย่ลง</span></h2><div class="b rv" id="cmp" style="padding:12px 30px"></div></section>
+ <section class="s"><h2 class="st rv">กำไรที่หลุดมือ. <span>ไม้ที่เคยบวกเยอะแต่ปิดได้น้อย</span></h2><div class="b rv" style="padding:14px 28px 18px"><table class="num"><thead><tr><th>ไม้</th><th>เคยบวกสุด</th><th>ได้จริง</th><th>ทิ้งไว้</th><th>เก็บได้</th></tr></thead><tbody id="left"></tbody></table></div></section>
+ <footer>พรีวิว v4 · แก้มือ = เปิดไม้ใหม่ภายใน 30 นาทีหลังปิดไม้แพ้ · สวิตช์กฎยังไม่จำค่า</footer></div>
+<script src="../data.js"></script><script src="app.js"></script>
+<script>
+nav('discipline','วินัย');
+const ON=SET.rules;
+const clean=()=>T.filter(t=>!t.fl.length);
+function hero(){const c=clean();$('#hh').innerHTML=`<span class="w num">${c.length}</span> จาก <span class="num">${T.length}</span> ไม้<br>ทำตามกฎ`;
+ $('#hl2').innerHTML=`ไม้ที่ทำตามกฎได้ <b class="num ${cls(sum(c,t=>t.profit))}">${money(sum(c,t=>t.profit))}</b> · ไม้ที่ผิดกฎ <b class="num ${cls(sum(T.filter(t=>!c.includes(t)),t=>t.profit))}">${money(sum(T.filter(t=>!c.includes(t)),t=>t.profit))}</b>`}
+// วันนี้
+$('#dey').textContent='วินัย · '+SELNAME;const slToday=SLTODAY,maxLotNow=Math.max(0,...OPEN.map(t=>t.vol),...TODAYL.map(t=>t.vol)),nLot=T.filter(t=>t.flags.includes('lot')).length;
+const dots=(n,of,bad)=>`<div class="dots">${Array.from({length:of},(_,i)=>`<i class="${i<n?(bad?'bad':'on'):''}"></i>`).join('')}</div>`;
+$('#today').innerHTML=`<div class="b lift rv"><small>โดน SL วันนี้</small><div class="gauge" style="margin-top:8px"><span class="big num ${slToday>=SET.slDay?'l':''}">${slToday}<span class="m" style="font-size:28px"> / ${SET.slDay}</span></span></div>${dots(slToday,SET.slDay,true)}<div class="d" style="margin-top:12px">${slToday>=SET.slDay?'<b class="l">ครบแล้ว ปิดจอ เลิกเทรดวันนี้</b>':`ครบ ${SET.slDay} ไม้ = ปิดจอ เลิกเทรดวันนี้`}</div></div>
+ <div class="b lift rv" style="transition-delay:.05s"><small>ไม้ที่เปิดอยู่</small><div class="gauge" style="margin-top:8px"><span class="big num ${OPEN.length>SET.maxOpen?'l':''}">${OPEN.length}<span class="m" style="font-size:28px"> / ${SET.maxOpen}</span></span></div>${dots(Math.min(OPEN.length,SET.maxOpen),SET.maxOpen,OPEN.length>SET.maxOpen)}<div class="d" style="margin-top:12px">${OPEN.length?"ลอยอยู่ "+money(sum(OPEN,t=>t.profit)):"ตอนนี้ไม่มีไม้ค้าง"}</div></div>
+ <div class="b lift rv" style="transition-delay:.08s"><small>ถ้าโดน SL พร้อมกันหมด</small><div class="gauge" style="margin-top:8px"><span class="big num ${OPENRISK&&OPENRISK.loss<0?'l':'m'}" style="font-size:${OPENRISK&&OPENRISK.loss?'40px':'52px'}">${!OPENRISK?'–':OPENRISK.loss?money(OPENRISK.loss):'$0'}</span></div><div class="d" style="margin-top:14px">${!OPENRISK?'ไม่มีไม้เปิดอยู่':OPENRISK.noSL?`<b class="l">${OPENRISK.noSL} ไม้ไม่ได้ตั้ง SL</b> · เสี่ยงไม่จำกัด`:`${OPEN.length} ไม้ตั้ง SL ครบ · ${fmt(-OPENRISK.loss/Math.max(1,EQ)*100,1)}% ของพอร์ต`}</div></div>
+ <div class="b lift rv" style="transition-delay:.1s"><small>lot ต่อไม้</small><div class="gauge" style="margin-top:8px"><span class="big num ${maxLotNow>MAXLOT?"l":"w"}">${maxLotNow?maxLotNow:MAXLOT}</span></div>${dots(1,1,maxLotNow>MAXLOT)}<div class="d" style="margin-top:12px">${maxLotNow?"lot ใหญ่สุดวันนี้":"เพดาน"} · ${nLot?nLot+" ไม้ในช่วงนี้เกินเพดาน":"ช่วงนี้ไม่มีไม้เกินเพดาน"}</div></div>`;
+function rules(){$('#rules').innerHTML=Object.keys(FLN).map(f=>{const a=T.filter(t=>t.flags.includes(f)),p=sum(a,t=>t.profit);
+  return `<div class="rule${ON[f]?'':' dim'}"><div><b class="h">${FLN[f]}</b><div class="d">${FLD[f]}${f==='add'?' · ปิดไว้เป็นค่าเริ่มต้น เพราะเติมไม้ตอนสวิงเป็นแผนของมึง':''}</div></div><span class="n num">${a.length} ไม้</span><span class="p num ${a.length?cls(p):'m'}">${a.length?money(p):'–'}</span><span class="tg2${ON[f]?'':' off'}" data-f="${f}"></span></div>`}).join('');
+ $$('#rules .tg2').forEach(s=>s.onclick=()=>{ON[s.dataset.f]=!ON[s.dataset.f];saveSet();applyRules();rules();hero();ifno()})}
+function ifno(){const c=clean(),bad=T.filter(t=>!c.includes(t)),now=ALL.net,wo=now-sum(bad.filter(t=>t.profit<0),t=>t.profit);
+ $('#ifno').innerHTML=`<div class="ifno num"><div><small style="color:#a1a1a6">กำไรตอนนี้</small><b>${money(now)}</b></div><div><small style="color:#a1a1a6">ถ้าไม่เปิดไม้ผิดกฎที่ขาดทุน</small><b style="color:#30d158">${money(wo)}</b></div><div style="margin-left:auto;max-width:360px;color:#c7c7cc;font-size:15px">ส่วนต่าง <b style="font-size:17px;color:#fff">${money(wo-now)}</b> คือราคาของการไม่ทำตามกฎ</div></div>`}
+// 30 วันเทียบก่อนหน้า
+const cut=T.at(-1).t1-30*86400,A=stats(T.filter(t=>t.t1>cut)),Bf=stats(T.filter(t=>t.t1<=cut));
+const C2=[['วินเรท',Bf.wr,A.wr,'%',0,Bf.n>=5],['Profit Factor',Bf.pf,A.pf,'',2,Bf.n>=5&&Bf.pf!=null],['RR เฉลี่ย',Bf.rr,A.rr,'',2,Bf.n>=5&&Bf.rr!=null],['ได้เฉลี่ยต่อไม้',Bf.exp,A.exp,'$',2,Bf.n>=5],['เก็บกำไรได้',Bf.cap,A.cap,'%',0,Bf.n>=5]];
+$('#cmp').innerHTML=`<div class="m" style="font-size:14px;padding:10px 0 4px">30 วันล่าสุด ${A.n} ไม้ · ก่อนหน้า ${Bf.n} ไม้${Bf.n<5?' — ช่วงก่อนหน้ามีไม้น้อยเกินจะเทียบ เลยแสดงแค่ตัวเลขปัจจุบัน':''}</div>`+C2.map(([k,a,b,u,d,okc])=>{const f=v=>v==null?'–':u==='$'?money(v):fmt(v,d)+u,up=okc&&b>=a;
+ return `<div class="cmp num"><span class="m">${k}</span><span class="track"><i style="width:${okc&&Math.max(a,b)>0?Math.max(0,b)/Math.max(a,b)*100:100}%;background:${okc?(up?'var(--win)':'var(--warn)'):'#d2d2d7'}"></i></span><span style="text-align:right;font-weight:600;color:${okc?(up?'var(--win)':'var(--warn)'):'var(--tx)'}">${okc?(up?'▲ ':'▼ ')+f(a)+' → ':''}${f(b)}</span></div>`}).join('');
+// กำไรหลุดมือ
+$('#left').innerHTML=T.filter(t=>t.mfe!=null).map(t=>({t,mf:t.mfe*t.ppt,lf:Math.max(0,t.mfe*t.ppt-t.profit)})).sort((a,b)=>b.lf-a.lf).slice(0,6).map(({t,mf,lf})=>
+ `<tr onclick="location.href='trades.html#${t.i}'"><td><span class="tg ${t.side}">${t.side.toUpperCase()}</span>#${t.i} · ${dts(t.t0)}</td><td class="w">${money(mf)}</td><td class="${cls(t.profit)}">${money(t.profit)}</td><td style="color:var(--warn)">${money(lf,false)}</td><td>${t.profit<0?'<span class="l">กลับเป็นขาดทุน</span>':mf>0?Math.round(t.profit/mf*100)+'%':'–'}</td></tr>`).join('');
+hero();rules();ifno();reveal();
+</script></body></html>
