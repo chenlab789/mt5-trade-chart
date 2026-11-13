@@ -156,15 +156,15 @@ function nav(page,title,right='',opt={}){const P=[['index','สรุป'],['tra
 // ===== ตัวเลือกช่วงวันที่ (ปฏิทิน 2 เดือน) =====
 function datePicker(minD){const P=$('#dpop'),TD2=['จ','อ','พ','พฤ','ศ','ส','อา'],has=new Set(TALL.map(t=>dkey(t.t1)));
  const k2d=k=>{const [y,m,d]=k.split('-').map(Number);return {y,m:m-1,d}},key=(y,m,d)=>`${y}-${pad(m+1)}-${pad(d)}`,show=k=>{const o=k2d(k);return `${o.d}/${o.m+1}/${o.y}`};
- let a,b,hov=null,vy,vm;
- datePicker.open=()=>{a=PER==='custom'?CF:dkey(RANGE.a);b=PER==='custom'?CT:dkey(RANGE.b-1);hov=null;const o=k2d(b);vy=o.y;vm=o.m-1;if(vm<0){vm=11;vy--}draw()};
+ let a,b,hov=null,vy,vm;const ONE=()=>matchMedia('(max-width:640px)').matches;
+ datePicker.open=()=>{a=PER==='custom'?CF:dkey(RANGE.a);b=PER==='custom'?CT:dkey(RANGE.b-1);hov=null;const o=k2d(b);vy=o.y;vm=o.m-(ONE()?0:1);if(vm<0){vm=11;vy--}draw()};
  const month=(y,m)=>{const dim=new Date(Date.UTC(y,m+1,0)).getUTCDate(),off=(new Date(Date.UTC(y,m,1)).getUTCDay()+6)%7,end=b||hov;
   let h=`<div class="dpm"><div class="dpt num">${m+1}/${y}</div><div class="dpg">${TD2.map(x=>`<span class="dph">${x}</span>`).join('')}`;
   for(let i=0;i<off;i++)h+='<span></span>';
   for(let d=1;d<=dim;d++){const k=key(y,m,d),dis=k<minD||k>TODAY,lo=end&&end<a?end:a,hi=end&&end<a?a:end,inr=lo&&hi&&k>=lo&&k<=hi,st=k===lo,en=k===hi;
    h+=`<button class="dpd num${dis?' dis':''}${inr?' in':''}${st?' st':''}${en?' en':''}${k===TODAY?' td':''}" data-k="${k}"${dis?' disabled':''}>${d}${has.has(k)?'<i></i>':''}</button>`}
   return h+'</div></div>'};
- function draw(){const ny=vm===11?vy+1:vy,nm=(vm+1)%12,canP=key(vy,vm,1)>minD.slice(0,8)+'01',canN=key(ny,nm,1)<TODAY.slice(0,8)+'01';
+ function draw(){const ny=vm===11?vy+1:vy,nm=(vm+1)%12,canP=key(vy,vm,1)>minD.slice(0,8)+'01',canN=ONE()?key(ny,nm,1)<=TODAY.slice(0,8)+'01':key(ny,nm,1)<TODAY.slice(0,8)+'01';
   const lo=b&&b<a?b:a,hi=b&&b<a?a:b,nT=lo&&hi?TALL.filter(t=>{const k=dkey(t.t1);return k>=lo&&k<=hi}).length:0;
   P.innerHTML=`<div class="dph2"><button class="navb" id="dpp"${canP?'':' disabled'}>‹</button><div style="flex:1"></div><button class="navb" id="dpn"${canN?'':' disabled'}>›</button></div>
    <div class="dpms">${month(vy,vm)}${month(ny,nm)}</div>
@@ -177,7 +177,7 @@ function datePicker(minD){const P=$('#dpop'),TD2=['จ','อ','พ','พฤ','�
   P.querySelectorAll('.chip').forEach(c=>c.onclick=()=>{const n=new Date(Date.now()+TZ*3600e3),q=+c.dataset.q,y=n.getUTCFullYear(),m=n.getUTCMonth();
    if(q===0){a=key(y,m,1);b=TODAY}else if(q===1){const pm=new Date(Date.UTC(y,m-1,1));a=key(pm.getUTCFullYear(),pm.getUTCMonth(),1);b=new Date(Date.UTC(y,m,0)).toISOString().slice(0,10)}
    else{const s3=new Date(Date.UTC(y,m-2,1));a=key(s3.getUTCFullYear(),s3.getUTCMonth(),1);b=TODAY}
-   if(a<minD)a=minD;const o=k2d(b);vy=o.y;vm=o.m-1;if(vm<0){vm=11;vy--}draw()});
+   if(a<minD)a=minD;const o=k2d(b);vy=o.y;vm=o.m-(ONE()?0:1);if(vm<0){vm=11;vy--}draw()});
   $('#dcancel').onclick=()=>P.classList.remove('on');
   $('#dok').onclick=()=>{lset('v4-from',lo);lset('v4-to',hi);lset('v4-per','custom');location.hash='';location.reload()}}}
 // build.py รันข้างหลังตอนเปิดแอป เสร็จแล้ว reload เอง
