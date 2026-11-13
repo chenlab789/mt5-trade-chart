@@ -7,7 +7,7 @@ Multiple accounts: list them under "accounts" -> the page gets an account picker
 บัญชีที่ปิดแล้ว (เงิน 0 ไม่มีไม้เปิด) เก็บ cache ไว้ใน cache/ ไม่ต้อง login ใหม่ — `python build.py --full` = ดึงใหม่หมด
 Closed accounts (zero equity, no open trades) are cached in cache/; `--full` forces a fresh pull
 """
-import MetaTrader5 as m, datetime as dt, json, collections, pathlib, time, sys, atexit
+import MetaTrader5 as m, datetime as dt, json, collections, pathlib, time, sys, atexit, re, calendar
 
 HERE = pathlib.Path(__file__).parent
 CACHE = HERE / 'cache'
@@ -19,6 +19,10 @@ ACCOUNTS = cfg.get('accounts') or [{'login': int(cfg.get('login') or 0), 'server
                                     'symbol': cfg.get('symbol') or ''}]
 TZ_OUT = float(cfg.get('utc_offset', 7))  # เวลาที่แสดงบนกราฟ / display timezone
 MAX_LOT = float(cfg.get('max_lot', 0.01)) # lot เกินนี้ติดธง / flag trades above this lot
+# SL ที่ลากทีหลังไม่อยู่ในประวัติ MT5 -> จดเองทุกครั้งที่ build (ไม้ที่เปิดอยู่) / MT5 history has no SL edits -> snapshot open positions each build
+SL_FILE = HERE / 'sl_log.json'
+SLLOG = json.loads(SL_FILE.read_text(encoding='utf-8')) if SL_FILE.exists() else {}
+NOW_LOCAL = lambda: int(time.time() + TZ_OUT * 3600)  # เวลาแบบเดียวกับ t0/t1 (นาฬิกา UTC+7 เขียนเป็น epoch)
 TFS = {'M15': m.TIMEFRAME_M15, 'H1': m.TIMEFRAME_H1, 'H4': m.TIMEFRAME_H4, 'D1': m.TIMEFRAME_D1}
 utc = lambda ts: dt.datetime.fromtimestamp(ts, dt.UTC)  # ต้อง tz-aware ไม่งั้น lib ตีเป็นเวลาเครื่อง
 
@@ -34,6 +38,15 @@ def fail(msg):
 
 class Skip(Exception):
     pass
+
+
+def eu_dst(u):
+    """เวลาฤดูร้อนยุโรป: อาทิตย์สุดท้าย มี.ค. 01:00 UTC ถึง อาทิตย์สุดท้าย ต.ค. 01:00 UTC"""
+    y = dt.datetime.fromtimestamp(u, dt.UTC).year
+    def last_sun(mo):
+        d = dt.datetime(y, mo, 31, 1, tzinfo=dt.UTC)
+        return (d - dt.timedelta(days=(d.weekday() + 1) % 7)).timestamp()
+    return last_sun(3) <= u < last_sun(10)
 
 
 def srv_offset(sym):
@@ -75,10 +88,14 @@ def pull(login, server, sym):
     if srv_off_h is None:
         srv_off_h = FALLBACK_OFF
     shift = int((TZ_OUT - srv_off_h) * 3600)
+    # เซิร์ฟเวอร์ XM = UTC+2 หน้าหนาว / UTC+3 หน้าร้อนตาม DST ยุโรป (เช็คจากแท่งเปิดสัปดาห์ 26/10/2026) -> ใช้ค่าคงที่ตัวเดียวทำให้ไม้หน้าร้อนช้าไป 1 ชม.
+    eet = srv_off_h in (2, 3)
+    L = (lambda ts: int(ts) - (3 if eu_dst(int(ts) - 3*3600) else 2)*3600 + int(TZ_OUT*3600)) if eet else (lambda ts: int(ts) + shift)
+    S = (lambda lt: int(lt) - int(TZ_OUT*3600) + (3 if eu_dst(int(lt) - int(TZ_OUT*3600)) else 2)*3600) if eet else (lambda lt: int(lt) - shift)
 
     deals = [d for d in all_deals if d.symbol in syms]
     # ฝาก/ถอน/โอน (deal type 2 = balance)
-    cash = [{'t': d.time + shift, 'amt': d.profit, 'note': d.comment, 'acct': acct.login} for d in all_deals if d.type == 2]
+    cash = [{'t': L(d.time), 'amt': d.profit, 'note': d.comment, 'acct': acct.login} for d in all_deals if d.type == 2]
     csizes = {s: m.symbol_info(s).trade_contract_size for s in syms}
     csize = csizes[sym]
     orders = {o.ticket: o for o in m.history_orders_get(H0, H1) or []}
@@ -96,11 +113,11 @@ def pull(login, server, sym):
         ep, vol = vwap(p['in']); side = 'buy' if p['in'][0].type == 0 else 'sell'
         o = orders.get(p['in'][0].order)
         t = {'id': pid, 'acct': acct.login, 'sym': p['in'][0].symbol, 'cs': csizes[p['in'][0].symbol], 'side': side, 'vol': round(vol, 2), 'entry': ep,
-             't0': min(x.time for x in p['in']) + shift,
-             'sl': (o.sl or None) if o else None, 'tp': (o.tp or None) if o else None}
+             't0': L(min(x.time for x in p['in'])),
+             'sl0o': (o.sl or None) if o else None, 'tp': (o.tp or None) if o else None}
         if p['out']:
             xp, _ = vwap(p['out'])
-            t.update(exit=xp, t1=max(x.time for x in p['out']) + shift, open=False,
+            t.update(exit=xp, t1=L(max(x.time for x in p['out'])), open=False,
                      profit=round(sum(x.profit + x.swap + x.commission + x.fee for x in p['out'] + p['in']), 2),
                      comment=p['out'][-1].comment)
         trades.append(t)
@@ -108,11 +125,16 @@ def pull(login, server, sym):
     for op in [p for p in m.positions_get() or [] if p.symbol in syms]:
         if not any(t['id'] == op.identifier for t in trades):  # ประวัติยังไม่มา -> สร้างจาก position ตรงๆ
             trades.append({'id': op.identifier, 'acct': acct.login, 'sym': op.symbol, 'cs': csizes[op.symbol], 'side': 'buy' if op.type == 0 else 'sell',
-                           'vol': op.volume, 'entry': op.price_open, 't0': op.time + shift, 'sl': None, 'tp': None})
+                           'vol': op.volume, 'entry': op.price_open, 't0': L(op.time), 'sl': None, 'tp': None})
         for t in trades:
             if t['id'] == op.identifier:
-                t.update(exit=op.price_current, t1=int(time.time()) + srv_off_h*3600 + shift, open=True,
+                t.update(exit=op.price_current, t1=NOW_LOCAL(), open=True,
                          profit=round(op.profit + op.swap, 2), sl=op.sl or None, tp=op.tp or None, comment='OPEN')
+    for op in [p for p in m.positions_get() or [] if p.symbol in syms]:
+        rec = SLLOG.setdefault(f'{acct.login}:{op.identifier}', [])
+        val = [op.sl or 0, op.tp or 0]
+        if not rec or rec[-1][1:] != val:
+            rec.append([NOW_LOCAL(), *val])
     trades = [t for t in trades if 'exit' in t]
     if not trades:
         raise Skip(f'ไม่มีไม้ {sym} ในบัญชีนี้ / no {sym} trades in this account')
@@ -122,7 +144,7 @@ def pull(login, server, sym):
 
     # MFE/MAE จากแท่ง M1 ระหว่างถือ (หน่วยราคา, บวก = ไปทางที่ได้เปรียบ)
     for t in trades:
-        a, b = t['t0'] - shift, t['t1'] - shift
+        a, b = S(t['t0']), S(t['t1'])
         # ช่วงเก่าเกินที่เซิร์ฟเวอร์เก็บแท่ง M1 -> MT5 คืนแท่งช่วงล่าสุดมาแทน (MFE เพี้ยนเป็นพันดอลล์) -> กรองเวลาให้อยู่ในช่วงถือจริง แล้วถอยไป TF ใหญ่
         r = None
         for tf, sec in ((m.TIMEFRAME_M1, 60), (m.TIMEFRAME_M15, 900), (m.TIMEFRAME_H1, 3600)):
@@ -138,16 +160,76 @@ def pull(login, server, sym):
         t['mfe'] = round(hi - t['entry'] if t['side'] == 'buy' else t['entry'] - lo, 2)
         t['mae'] = round(t['entry'] - lo if t['side'] == 'buy' else hi - t['entry'], 2)
 
-    first = min(t['t0'] for t in trades) - shift - 5*86400
+    first = S(min(t['t0'] for t in trades)) - 5*86400
     bars = {}
     for k, tf in TFS.items():
         rates = m.copy_rates_range(sym, tf, utc(first), utc(time.time() + 86400))
-        bars[k] = [[int(r['time']) + shift, float(r['open']), float(r['high']), float(r['low']), float(r['close'])] for r in (rates if rates is not None else [])]
+        bars[k] = [[L(r['time']), float(r['open']), float(r['high']), float(r['low']), float(r['close'])] for r in (rates if rates is not None else [])]
 
     info = {'login': acct.login, 'server': acct.server, 'balance': acct.balance, 'equity': acct.equity,
             'csize': csize, 'sym': sym, 'first': min(t['t0'] for t in trades)}
     print(f'{acct.login} {sym} bars={ {k: len(v) for k, v in bars.items()} } trades={len(trades)} srv_off=UTC{srv_off_h:+d}')
     return info, trades, cash, bars
+
+
+LOG_RE = re.compile(r"(\d\d:\d\d:\d\d)\.\d+\s+Notifications\s+notification 'position (buy|sell) ([\d.]+) (\S+) modified: "
+                    r"sl: ([\d.]+), tp: ([\d.]+) -> sl: ([\d.]+), tp: ([\d.]+)'")
+
+
+def log_mods(folder):
+    """บรรทัดแจ้งเตือน 'position ... modified' ใน log ของ MT5 (มีเฉพาะตอนเครื่องนี้อยู่บัญชีนั้น, ไม่มีเลขไม้)"""
+    out = set()
+    for f in sorted(pathlib.Path(folder).glob('2*.log')):
+        b = f.read_bytes()
+        txt = b.decode('utf-16', 'ignore') if b[:2] == b'\xff\xfe' else b.decode('utf-8', 'ignore')
+        day = dt.datetime.strptime(f.stem, '%Y%m%d')
+        for ln in txt.splitlines():
+            g = LOG_RE.search(ln)
+            if g:
+                hh, mm, ss = map(int, g[1].split(':'))
+                t = calendar.timegm((day + dt.timedelta(hours=hh, minutes=mm, seconds=ss)).timetuple())  # นาฬิกาเครื่อง = UTC+7
+                out.add((t, g[2], float(g[3]), g[4], float(g[5]), float(g[6]), float(g[7]), float(g[8])))
+    return sorted(out)
+
+
+def attach_sl(trades, mods):
+    """รวมประวัติ SL ต่อไม้: order ตอนเปิด (o) + snapshot ตอน build (s) + log เครื่อง (l, จับคู่จากเวลา/ฝั่ง/lot) + โดน SL (h)
+    -> sl0 = SL แรกที่รู้ (ใช้คิด R), sl = SL สุดท้ายก่อนปิด, slsrc = มาจากไหน"""
+    H = {}
+    for t in trades:
+        h = []
+        if t.get('sl0o'):
+            h.append([t['t0'], t['sl0o'], 'o'])
+        for ts, sl, tp in SLLOG.get(f"{t['acct']}:{t['id']}", []):
+            h.append([ts, sl, 's'])
+        H[id(t)] = h
+    last = lambda t: next((x[1] for x in sorted(H[id(t)])[::-1]), 0)
+    hit = lambda t: (lambda g: float(g[1]) if g else None)(re.search(r'\[sl\s*([\d.]+)', t.get('comment') or '', re.I))
+    for ts, side, vol, sym, osl, otp, nsl, ntp in mods:
+        if osl == nsl:
+            continue  # แก้แค่ TP
+        c = [t for t in trades if t['sym'] == sym and t['side'] == side and abs(t['vol'] - vol) < 1e-9 and t['t0'] - 90 <= ts <= t['t1'] + 90]
+        # ไม้ซ้อนหลายตัว lot เท่ากัน -> คัดทีละชั้น (ชั้นไหนเหลือ 0 ตัว ข้ามชั้นนั้น)
+        for f in (lambda t: abs(last(t) - osl) < 0.006,                      # SL ล่าสุดของไม้ = ค่า "จาก" ในบรรทัด
+                  lambda t: abs((hit(t) or -1) - nsl) < 0.006,               # ไม้ที่สุดท้ายโดน SL ตรงค่านี้
+                  lambda t: osl == 0 and t['t0'] == max(x['t0'] for x in c) and ts - t['t0'] <= 1800):  # เพิ่งเปิด แล้วตั้ง SL ทันที
+            if len(c) > 1 and any(f(t) for t in c):
+                c = [t for t in c if f(t)]
+        if len(c) == 1:
+            H[id(c[0])].append([ts, nsl, 'l'])
+    for t in trades:
+        h = sorted(H[id(t)])
+        g = re.search(r'\[sl\s*([\d.]+)', t.get('comment') or '', re.I)
+        if g:
+            h.append([t['t1'], float(g[1]), 'h'])
+        if t.get('open') and t.get('sl') is not None:
+            h.append([t['t1'], t['sl'], 's'])
+        nz = [x for x in h if x[1]]
+        t['sl0'] = nz[0][1] if nz else None
+        t['sl'] = (h[-1][1] or None) if h else None
+        t['slsrc'] = h[-1][2] if h and h[-1][1] else None
+        t['slh'] = [[x[0], x[1], x[2]] for x in h] if len(h) > 1 else None
+        t.pop('sl0o', None)
 
 
 def stamp(state, built=None):
@@ -219,6 +301,16 @@ for k in TFS:
     bars[k] = [merged[t] for t in sorted(merged)]
 trades = sorted((t for r in results for t in r[1]), key=lambda t: t['t0'])
 cash = sorted((c for r in results for c in r[2]), key=lambda c: c['t'])
+for t in trades:  # cache เก่ายังใช้ชื่อ 'sl' = SL ตอนเปิด
+    if 'sl0o' not in t and not t.get('open') and 'slsrc' not in t:
+        t['sl0o'] = t.get('sl')
+try:
+    MODS = log_mods(pathlib.Path(m.terminal_info().data_path) / 'Logs')
+except Exception as e:
+    MODS = []; print('อ่าน log MT5 ไม่ได้', e)
+attach_sl(trades, MODS)
+SL_FILE.write_text(json.dumps(SLLOG, separators=(',', ':')), encoding='utf-8')
+print(f"SL: snapshot {len(SLLOG)} ไม้, log {len(MODS)} บรรทัด, รู้ SL {sum(1 for t in trades if t['sl'])}/{len(trades)} ไม้ (จาก log {sum(1 for t in trades if t['slh'] and any(x[2]=='l' for x in t['slh']))})")
 accts = [r[0] for r in results]
 
 # ข้อมูลแยกไฟล์ data.js -> หน้าเว็บเปิดได้ทันทีด้วยข้อมูลรอบก่อน แล้ว reload เองเมื่อรอบนี้เสร็จ

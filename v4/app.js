@@ -21,12 +21,14 @@ const TALL=RAW_TRADES.filter(t=>!t.open&&inSel(t)).sort((a,b)=>a.t1-b.t1);
 const pRange=k=>{const p=PERS.find(x=>x[0]===k);return p[2]?{a:NOWT-p[2]*86400,b:NOWT}:{a:TALL.length?Math.min(TALL[0].t0,...TALL.map(t=>t.t0)):NOWT,b:NOWT}};
 const RANGE=PER==='custom'?{a:dStart(CF),b:dStart(CT)+86400}:pRange(PER);
 const T=TALL.filter(t=>t.t1>RANGE.a&&t.t1<=RANGE.b),OPEN=RAW_TRADES.filter(t=>t.open&&inSel(t));
-// ----- เตรียมไม้: ทิศ, ระยะวิ่ง, SL/TP (จาก order ตอนเปิด หรือจากคอมเมนต์ดีลปิด [sl x]/[tp x]), R -----
+// ----- เตรียมไม้: ทิศ, ระยะวิ่ง, SL/TP, R -----
+// SL มาจาก build.py: sl0 = SL แรกที่รู้ (คิด R), sl = SL สุดท้าย, slsrc = h โดน SL / s จดตอน build / l ประมาณจาก log / o ตอนกดเปิด
 const num=(s,re)=>{const m=re.exec(s||'');return m?+m[1]:null};
 for(const t of [...TALL,...OPEN]){t.ppt=t.vol*(t.cs||1);t.dir=t.side==='buy'?1:-1;t.mv=(t.exit-t.entry)*t.dir;
  t.slHit=/\[sl/i.test(t.comment||'');t.tpHit=/\[tp/i.test(t.comment||'');
- t.slp=t.sl||num(t.comment,/\[sl\s*([\d.]+)/i);t.tpp=t.tp||num(t.comment,/\[tp\s*([\d.]+)/i);
- const risk=t.slp?(t.entry-t.slp)*t.dir*t.ppt:null;t.risk=risk;t.R=risk>0?t.profit/risk:null}
+ t.slp=num(t.comment,/\[sl\s*([\d.]+)/i)||t.sl;t.tpp=num(t.comment,/\[tp\s*([\d.]+)/i)||t.tp;
+ t.sl0=t.sl0||t.slp;t.slEst=!t.slHit&&t.slsrc==='l';
+ const risk=t.sl0?(t.entry-t.sl0)*t.dir*t.ppt:null;t.risk=risk;t.R=risk>0?t.profit/risk:null}
 T.forEach((t,i)=>{t.i=i+1;t.flags=[];
  if(t.vol>MAXLOT+1e-9)t.flags.push('lot');
  if(TALL.some(o=>o.acct===t.acct&&o.profit<0&&o.t1<=t.t0&&t.t0-o.t1<=SET.revMin*60))t.flags.push('rev');

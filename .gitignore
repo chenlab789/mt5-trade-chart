@@ -9,3 +9,4 @@ stamp.json
 cache/
 !docs/*.png
 mockups/
+sl_log.json
