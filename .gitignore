@@ -10,3 +10,5 @@ cache/
 !docs/*.png
 mockups/
 sl_log.json
+!icon.png
+!v4/icon.png

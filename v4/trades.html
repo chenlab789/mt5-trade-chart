@@ -1,4 +1,4 @@
-<!doctype html><html lang="th"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>ไม้ทั้งหมด — XAU Trade Replay</title>
+<!doctype html><html lang="th"><head><meta charset="utf-8"><script>/* ธีม: auto ตามเครื่อง / light / dark (ตั้งค่า) — ใส่ใน head กันจอขาววาบ */(function(){var t='auto';try{t=localStorage.getItem('v4-theme')||'auto'}catch(e){}var r=document.documentElement,mq=matchMedia('(prefers-color-scheme: dark)');function ap(){var d=t==='dark'||(t!=='light'&&mq.matches);r.classList.toggle('dk',d);if(t!=='auto')r.dataset.theme=t;else delete r.dataset.theme;var m=document.querySelector('meta[name=theme-color]');if(m)m.content=d?'#000000':'#f5f5f7'}ap();mq.addEventListener&&mq.addEventListener('change',ap);window.THEME=t;window.ISDARK=function(){return r.classList.contains('dk')}})();</script><link rel="icon" type="image/png" href="icon.png"><link rel="apple-touch-icon" href="icon.png"><link rel="manifest" href="manifest.webmanifest"><meta name="apple-mobile-web-app-capable" content="yes"><meta name="mobile-web-app-capable" content="yes"><meta name="apple-mobile-web-app-status-bar-style" content="default"><meta name="apple-mobile-web-app-title" content="XAU Replay"><meta name="theme-color" content="#f5f5f7"><meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover"><title>ไม้ทั้งหมด — XAU Trade Replay</title>
 <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&family=Noto+Sans+Thai:wght@400;500;600;700&display=swap" rel="stylesheet"><link rel="stylesheet" href="style.css">
 <style>
 body{overflow:hidden}
@@ -35,7 +35,7 @@ body{overflow:hidden}
 #ctip{position:absolute;z-index:5;background:rgba(255,255,255,.97);border:1px solid var(--sep);box-shadow:0 10px 28px rgba(0,0,0,.12);padding:8px 11px;border-radius:12px;pointer-events:none;display:none;white-space:nowrap;font-size:13px;line-height:1.5}
 .hint{font-size:12px;color:var(--mute2)}
 @media(max-width:1000px){body{overflow:auto}.lay{grid-template-columns:1fr;height:auto}.panel{height:560px}.chc{height:560px}}
-</style></head><body>
+</style><link rel="stylesheet" href="mobile.css"><link rel="stylesheet" href="dark.css"></head><body>
 <div class="in"><div class="lay">
  <div class="card panel" id="panel"><div class="pane" id="listPane"></div><div class="pane" id="detPane"></div></div>
  <div class="card chc"><div class="cht"><div class="bt" style="font-size:18px">GOLD#</div><span class="hint">ลากเลื่อน · scroll ซูม · กดกล่องเปิดไม้</span><div class="sp" style="flex:1"></div>
@@ -57,7 +57,7 @@ function renderList(){const L=view(),g={};L.forEach(t=>{const k=dkey(t.t1);(g[k]
 function renderDet(t){const mfe=t.mfe!=null?t.mfe*t.ppt:null,mae=t.mae!=null?-t.mae*t.ppt:null,rng=mfe!=null?(mfe-mae)||1:1,zx=mfe!=null?(-mae/rng*100):50,xx=mfe!=null?((t.profit-mae)/rng*100):50;
  $('#detPane').innerHTML=`<span class="backb" id="bk">ไม้ทั้งหมด</span>
   <div style="display:flex;justify-content:space-between;align-items:center"><div><span class="tg ${t.side}">${t.side.toUpperCase()}</span><span class="m num">ไม้ #${t.i} · ${dts(t.t0)}</span></div><span class="m num" style="font-size:12px">#${t.id}</span></div>
-  <div class="big num ${cls(t.profit)}">${money(t.profit)}</div><div class="m num" style="font-size:14.5px">${fmt(t.profit/DEP*100,1)}% ของเงินฝาก · ราคาวิ่งไปทางเรา ${(t.mv>=0?'+':'')}${fmt(t.mv/t.entry*100)}%${t.slHit?' · โดน SL':t.tpHit?' · ถึง TP':''}</div>
+  <div class="big num ${cls(t.profit)}">${money(t.profit)}</div><div class="m num" style="font-size:14.5px">${fmt(t.profit/PBASE*100,1)}% ${PBLAB} · ราคาวิ่งไปทางเรา ${(t.mv>=0?'+':'')}${fmt(t.mv/t.entry*100)}%${t.slHit?' · โดน SL':t.tpHit?' · ถึง TP':''}</div>
   ${t.fl.map(f=>`<div class="note"><b style="color:var(--warn);white-space:nowrap">${FLN[f]}</b><span class="m">${FLD[f]}</span></div>`).join('')}
   <div class="fl num"><div><small>ราคาเข้า</small><b>${fmt(t.entry)}</b></div><div><small>ราคาออก</small><b>${fmt(t.exit)}</b></div><div><small>ถือ</small><b>${dur(t.t1-t.t0)}</b></div><div><small>lot</small><b>${t.vol}</b></div>
    <div><small>SL${t.slEst?' <span class="flag" style="font-size:10.5px;padding:1px 6px">ประมาณจาก log</span>':''}</small><b class="${t.slp?'l':'m'}">${t.slp?fmt(t.slp):'ไม่รู้'}</b>${t.sl0&&t.slp&&Math.abs(t.sl0-t.slp)>0.005?`<span class="m" style="display:block;font-size:12px">ตอนแรก ${fmt(t.sl0)}</span>`:''}</div><div><small>TP</small><b class="${t.tpp?'w':'m'}">${t.tpp?fmt(t.tpp):'–'}</b></div>
@@ -76,9 +76,9 @@ document.addEventListener('keydown',e=>{if(e.target.tagName==='INPUT')return;if(
 $('#fp').onclick=e=>{const b=e.target.closest('b');if(!b)return;F=b.dataset.f;$$('#fp b').forEach(x=>x.classList.toggle('on',x===b));renderList();if(sel&&!view().includes(sel))back();redraw()};
 // ---------- กราฟทองจริง (Lightweight Charts) + กล่องไม้วาดทับ ----------
 const tick=(t,ty)=>{const d=D(t);return ty<=1?d.getUTCFullYear()+'/'+pad(d.getUTCMonth()+1):ty===2?dmy(t):hm(t)};
-const chart=LightweightCharts.createChart($('#chart'),{autoSize:true,layout:{background:{color:'#ffffff'},textColor:'#6e6e73',fontFamily:'Inter, "Noto Sans Thai", sans-serif'},localization:{timeFormatter:dts,priceFormatter:p=>fmt(p)},
- grid:{vertLines:{color:'#f5f5f7'},horzLines:{color:'#f2f2f5'}},rightPriceScale:{borderVisible:false},timeScale:{borderVisible:false,timeVisible:true,rightOffset:8,tickMarkFormatter:tick},
- crosshair:{mode:0,vertLine:{color:'#c7c7cc',labelBackgroundColor:'#1d1d1f'},horzLine:{color:'#c7c7cc',labelBackgroundColor:'#1d1d1f'}}});
+const chart=LightweightCharts.createChart($('#chart'),{autoSize:true,layout:{background:{color:ISDARK()?'#1c1c1e':'#ffffff'},textColor:ISDARK()?'#a1a1a6':'#6e6e73',fontFamily:'Inter, "Noto Sans Thai", sans-serif'},localization:{timeFormatter:dts,priceFormatter:p=>fmt(p)},
+ grid:{vertLines:{color:ISDARK()?'#232325':'#f5f5f7'},horzLines:{color:ISDARK()?'#2c2c2e':'#f2f2f5'}},rightPriceScale:{borderVisible:false},timeScale:{borderVisible:false,timeVisible:true,rightOffset:8,tickMarkFormatter:tick},
+ crosshair:{mode:0,vertLine:{color:ISDARK()?'#636366':'#c7c7cc',labelBackgroundColor:ISDARK()?'#3a3a3c':'#1d1d1f'},horzLine:{color:ISDARK()?'#636366':'#c7c7cc',labelBackgroundColor:ISDARK()?'#3a3a3c':'#1d1d1f'}}});
 const cs=chart.addCandlestickSeries({upColor:'#34c759',downColor:'#ff3b30',wickUpColor:'#34c759',wickDownColor:'#ff3b30',borderVisible:false,priceLineColor:'#0071e3'});
 let bars=[];
 const barAt=t=>{let lo=0,hi=bars.length-1;if(!bars.length||t<bars[0].time)return 0;while(lo<hi){const m=(lo+hi+1)>>1;bars[m].time<=t?lo=m:hi=m-1}return lo};

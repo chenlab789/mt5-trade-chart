@@ -5,7 +5,7 @@ const SET_DEF={maxLot:META.maxLot||0.01,maxOpen:5,slDay:2,revMin:30,rules:{rev:t
 const SET=(()=>{try{const s=JSON.parse(ls('v4-set','{}'));return {...SET_DEF,...s,rules:{...SET_DEF.rules,...(s.rules||{})}}}catch(e){return structuredClone(SET_DEF)}})();
 const saveSet=()=>lset('v4-set',JSON.stringify(SET));
 // ----- บัญชี + ช่วงเวลา -----
-const LIVE=ACCTS.find(a=>a.equity>0)||ACCTS[ACCTS.length-1];
+const LIVE=ACCTS.find(a=>a.equity>0&&!a.cash_only)||ACCTS.filter(a=>!a.cash_only).at(-1)||ACCTS.at(-1); // พอร์ตรบ = บัญชีที่มีเงิน+มีไม้ (ไม่ใช่ vault)
 // ค่าเริ่มต้นหาเองจากข้อมูล (ไม่ฝังเลขบัญชีในโค้ด): พอร์ตรบ = บัญชีที่มีเงินอยู่ · vault = ปลายทางที่พอร์ตรบโอนออกไปบ่อยสุด
 if(!SET.battle)SET.battle=LIVE.login;
 if(!SET.vault){const c={};RAW_CASH.filter(x=>x.acct===SET.battle&&x.amt<0).forEach(x=>{const m=/transfer to\s*(\d+)/i.exec(x.note||'');if(m)c[m[1]]=(c[m[1]]||0)+1});const top=Object.entries(c).sort((a,b)=>b[1]-a[1])[0];SET.vault=top?+top[0]:0}
@@ -54,9 +54,31 @@ const VAULT=(()=>{const L=RAW_TRADES.filter(t=>!t.open&&t.acct===SET.battle);if(
  const lastT=tr.at(-1),since=L.filter(t=>t.profit>0&&(!lastT||t.t1>lastT.t)).reduce((a,t)=>a+t.profit,0);return {gw,target,done,owe:target-done,tr,lastT,since}})();
 const fmtF=f=>f==null?'–':fmt(f),fmtR=r=>r==null?'–':(r>0?'+':r<0?'−':'')+fmt(Math.abs(r),1)+'R';
 // เงินเข้า-ออก นับทั้งหมดของบัญชีที่เลือก (ไม่ขึ้นกับช่วงเวลา)
-const CASH=RAW_CASH.filter(inSel),DEP=Math.max(1,sum(CASH.filter(c=>c.amt>0),c=>c.amt)),WD=-sum(CASH.filter(c=>c.amt<0),c=>c.amt),EQ=sum(ACCTS.filter(a=>SEL==='all'||String(a.login)===SEL),a=>a.equity||0);
+// RAW_OTHER = กำไร/ขาดทุนของไม้ที่ไม่ใช่ทอง (เงินพอร์ตเปลี่ยนจริง แต่ไม่ใช่ไม้ทอง ไม่ใช่ฝาก/ถอน)
+const OTHER=(typeof RAW_OTHER!=='undefined'?RAW_OTHER:[]).filter(inSel);
+// ประเภทเงินเข้า-ออก จากหมายเหตุของ XM:
+//  CD-/EXP05- = ฝากจริง · CW- = ถอนจริง · CW-ERR + CN-ERR = กดถอนแล้ว error ยกเลิกทันที (มาคู่วินาทีเดียวกัน ยอดเท่ากัน) -> ตัดทิ้ง ไม่โชว์
+//  Transfer to/from <vault> = โยกเข้า/ออก vault · <บัญชีที่แอปดู> = โอนภายใน (ดูทุกบัญชี = หักล้างกัน ไม่นับ)
+//  Transfer อื่นๆ = บัญชีเก่าของตัวเองที่แอปไม่ได้ดู · (MW) เข้า = เงินรางวัล XM (build.py ย้ายเป็น kind other)
+const TRK=new Set(ACCTS.map(a=>a.login));
+function ckind(c){const n=c.note||'';let m;if(/^C[WN]-ERR/i.test(n))return 'err';if(/^(CD|EXP\d*)-/i.test(n))return 'dep';if(/^CW-/i.test(n))return 'wd';
+ if(/\(MW\)/i.test(n))return c.amt>0?'dep':'wd'; // MW = กระเป๋าเงินในหน้าสมาชิก XM: เงินจากกระเป๋ามึงผ่านทางนี้ = ฝาก
+ if((m=/transfer\s+(?:to|from)\s*(\d+)/i.exec(n))){const o=+m[1];if(o===+SET.vault)return SEL==='all'&&TRK.has(o)?'int':'vault';if(TRK.has(o))return SEL==='all'?'int':'trk';return 'own'}return c.amt>0?'dep':'wd'}
+// ช่องทางเงิน จากรหัสท้ายหมายเหตุ XM: -BWR = ธนาคาร (โอน/QR/Mobile Banking) · -BC = คริปโต · (MW) = กระเป๋า XM · EXP06/EXP01 = XM ล้างยอดติดลบ (build.py ย้ายเป็น kind other)
+// (เทียบกับรายการฝาก-ถอนที่ XM ส่งเมลมา 24/6: CD-...-BC = Cryptocurrencies, CD-...-BWR = Mobile Banking/Online Bank Transfer)
+function cmeth(c){const n=c.note||'';let m;if((m=/^(?:CD|EXP\d*|CW)-[A-Z0-9]+-(BC|BWR)\b/i.exec(n)))return m[1].toUpperCase()==='BC'?'crypto':'bank';if(/\(MW\)/i.test(n))return 'wallet';return 'other'}
+const CMN={bank:'ธนาคาร',crypto:'คริปโต',wallet:'กระเป๋า XM',other:'ไม่ระบุช่องทาง'};
+// XM: ถอนต้องคืนช่องทางที่ฝากจนครบยอดฝากของช่องทางนั้นก่อน ส่วนเกิน (กำไร) ถึงจะเลือกช่องทางได้
+const SRC=(()=>{const o={};for(const c of RAW_CASH){const k=ckind(c);if(k!=='dep'&&k!=='wd')continue;const m=cmeth(c),r=o[m]||(o[m]={dep:0,wd:0,n:0,last:0});
+ if(k==='dep')r.dep+=c.amt;else r.wd-=c.amt;r.n++;r.last=Math.max(r.last,c.t)}for(const r of Object.values(o))r.owe=Math.max(0,r.dep-r.wd);return o})();
+const CKN={dep:'ฝากจริง',wd:'ถอนจริง',err:'ถอนแล้ว error ยกเลิก',vault:'vault',trk:'โอนกับบัญชีอื่นที่แอปดู',own:'โอนกับบัญชีเก่า/กระเป๋า XM',int:'โอนภายใน (หักล้างกัน)'};
+// แยกยอด: ทุน (เข้า) / ออก ไม่นับโอนภายใน · DEP − WD = เงินเข้าออกสุทธิเสมอ (กำไรจริงไม่เพี้ยน)
+function flows(C){const o={dep:0,wd:0,vault:0,own:0,trk:0,in:0,out:0,n:0};for(const c of C){const k=ckind(c);if(k==='int'||k==='err')continue;o.n++;
+ if(k==='dep')o.dep+=c.amt;else if(k==='wd'||k==='rev')o.wd-=c.amt;else o[k]+=c.amt;
+ if(k==='dep')o.in+=c.amt;else if(k==='wd'||k==='rev')o.out-=c.amt;else if(c.amt>0)o.in+=c.amt;else o.out-=c.amt}return o}
+const CASH=RAW_CASH.filter(inSel),FL=flows(CASH),DEP=Math.max(1,FL.in),WD=FL.out,EQ=sum(ACCTS.filter(a=>SEL==='all'||String(a.login)===SEL),a=>a.equity||0);
 // โหมดซ่อนยอดเงิน: ทุกตัวเลขเงินแสดงเป็น % ของเงินฝากรวม
-const money=(v,sign=true)=>SET.hide?(v<0?'−':sign&&v>0?'+':'')+fmt(Math.abs(v)/DEP*100,1)+'%':(v<0?'−':sign&&v>0?'+':'')+'$'+fmt(Math.abs(v));
+const money=(v,sign=true)=>SET.hide?(v<0?'−':sign&&v>0?'+':'')+fmt(Math.abs(v)/PBASE*100,1)+'%':(v<0?'−':sign&&v>0?'+':'')+'$'+fmt(Math.abs(v));
 function stats(L){const W=L.filter(t=>t.profit>0),Lo=L.filter(t=>t.profit<=0),gw=sum(W,t=>t.profit),gl=-sum(Lo,t=>t.profit);
  let c=0,pk=0,dd=0,sw=0,sl=0,mw=0,ml=0;for(const t of L){c+=t.profit;pk=Math.max(pk,c);dd=Math.min(dd,c-pk);if(t.profit>0){sw++;sl=0;mw=Math.max(mw,sw)}else{sl++;sw=0;ml=Math.max(ml,sl)}}
  const aw=avg(W,t=>t.profit),al=-avg(Lo,t=>t.profit),Wm=W.filter(t=>t.mfe>0),RR=L.filter(t=>t.R!=null);
@@ -67,7 +89,7 @@ function stats(L){const W=L.filter(t=>t.profit>0),Lo=L.filter(t=>t.profit<=0),gw
 const ALL=stats(T);
 // Max DD จาก balance จริงต่อบัญชี ในช่วงที่เลือก (ฝาก/ถอนไม่นับเป็นการร่วง) · ดูทุกบัญชี = บัญชีที่ร่วงหนักสุด
 const BAL=(()=>{const inT=new Set(T),out={mdd:0,mddP:0,R:[]};
- for(const a of new Set(T.map(t=>t.acct))){let bal=0,pk=0,started=false;const ev=[...RAW_CASH.filter(c=>c.acct===a).map(c=>({t:c.t,c:c.amt})),...TALL.filter(t=>t.acct===a).map(t=>({t:t.t1,tr:t}))].sort((x,y)=>x.t-y.t);
+ for(const a of new Set(T.map(t=>t.acct))){let bal=0,pk=0,started=false;const ev=[...RAW_CASH.filter(c=>c.acct===a).map(c=>({t:c.t,c:c.amt})),...(typeof RAW_OTHER!=='undefined'?RAW_OTHER:[]).filter(c=>c.acct===a).map(c=>({t:c.t,c:c.amt})),...TALL.filter(t=>t.acct===a).map(t=>({t:t.t1,tr:t}))].sort((x,y)=>x.t-y.t);
   for(const e of ev){if(e.c!=null){bal+=e.c;pk=Math.max(pk+e.c,bal);continue}if(!inT.has(e.tr)){bal+=e.tr.profit;pk=bal;continue}
    if(!started){started=true;pk=bal}out.R.push(bal>0?e.tr.profit/bal:0);bal+=e.tr.profit;if(bal>pk)pk=bal;const p=pk>0?Math.min(100,(pk-bal)/pk*100):0;if(pk-bal>out.mdd){out.mdd=pk-bal;out.mddP=p}}}
  return out})();
@@ -84,16 +106,29 @@ function dailyPL(){const H=BARS.H1;if(!H.length)return new Map();
  const f0=D(Math.min(...TR.map(t=>t.t0),...CA.map(c=>c.t)));let s=Date.UTC(f0.getUTCFullYear(),f0.getUTCMonth(),f0.getUTCDate())/1000;
  let bi=0,prev=0;const out=new Map();
  for(;s<nowT;s+=86400){const E=Math.min(s+86400,nowT),live=E===nowT;while(bi+1<H.length&&H[bi+1][0]+3600<=E)bi++;const px=H[bi][4];
-  let eq=0,cash=0,real=0,flo=0,nC=0,nO=0;
+  let eq=0,cash=0,real=0,flo=0,nC=0,nO=0,oth=0;
   for(const c of CA)if(c.t<=E){eq+=c.amt;if(c.t>s)cash+=c.amt}
+  for(const c of OTHER)if(c.t<=E){eq+=c.amt;if(c.t>s){oth+=c.amt}}
   for(const t of TR){if(t.t0>E)continue;
    if(!t.open&&t.t1<=E){eq+=t.profit;if(t.t1>s){nC++;real+=t.profit}}
    else{const f=(t.open&&live)?t.profit:(px-t.entry)*(t.side==='buy'?1:-1)*t.vol*(t.cs||1);eq+=f;flo+=f;nO++}}
-  out.set(dkey(s),{pl:eq-prev-cash,eq,cash,real,flo,nC,nO,live});prev=eq}
+  out.set(dkey(s),{pl:eq-prev-cash,eq,cash,real,flo,nC,nO,oth,live});prev=eq}
  return out}
+// ===== เงินเข้า-ออก ตามช่วงที่เลือก =====
+// เงินต้นช่วง = เงินในพอร์ตสิ้นวันก่อนวันแรกของช่วง · ท้ายช่วง = สิ้นวันสุดท้ายของช่วง (วันนี้ = ราคาล่าสุด) ทั้งคู่จาก dailyPL
+// กำไรจริงช่วงนี้ = ท้ายช่วง − ต้นช่วง − (ฝาก − ถอน)
+const PCASH=(()=>{const all=PER==='all',a0=all?-Infinity:dStart(dkey(RANGE.a)),b0=RANGE.b,C=CASH.filter(c=>c.t>=a0&&c.t<=b0);
+ const F=flows(C),dep=F.in,wd=F.out;let e0=0,e1=EQ;
+ if(!all||b0<NOWT-1){const DP=dailyPL(),sk=all?'':dkey(a0),ek=dkey(b0-1),endNow=b0>=NOWT-1;
+  // ใช้ equity จาก dailyPL ทั้งต้นและท้ายช่วง -> กำไรช่วงนี้ = ผลรวมปฏิทินรายวันในช่วง (ทุกบัญชีมีส่วนต่าง x ที่ยังไม่รู้ที่มา ใช้ EQ จริงปนจะเพี้ยน)
+  e1=null;for(const [k,o] of DP){if(!all&&k<sk)e0=o.eq;if(k<=ek)e1=o.eq}if(e1==null)e1=e0}
+ return {all,C,F,dep,wd,e0,e1,pl:e1-e0-(dep-wd)}})();
+// ฐานคิด % : ดูทั้งหมด = เงินเข้ารวม · เลือกช่วง = เงินต้นช่วง + เงินเข้าในช่วง (เดิมใช้ยอดฝากตลอดอายุเสมอ ช่วงสั้น % ต่ำเกินจริง)
+const PBASE=PCASH.all?DEP:Math.max(1,PCASH.e0+PCASH.dep),PBLAB=PCASH.all?'ของเงินฝาก':'ของทุนช่วงนี้';
 // ===== nav (ทุกหน้าใช้ร่วมกัน) =====
 const IC={gear:'<svg viewBox="0 0 24 24"><circle cx="12" cy="12" r="3"/><path d="M12 2v3M12 19v3M2 12h3M19 12h3M4.9 4.9l2.1 2.1M17 17l2.1 2.1M4.9 19.1L7 17M17 7l2.1-2.1"/></svg>',
  share:'<svg viewBox="0 0 24 24"><path d="M12 15V3M7 8l5-5 5 5M5 13v7h14v-7"/></svg>',back:'<svg viewBox="0 0 24 24"><path d="M9 14L4 9l5-5M4 9h11a5 5 0 010 10h-3"/></svg>'};
+const TABI={"index":'<path d="M4 19V5M4 19h16M8 15V9M12 15V6M16 15v-4"/>',"trades":'<path d="M8 6h12M8 12h12M8 18h12"/><circle cx="4" cy="6" r="1"/><circle cx="4" cy="12" r="1"/><circle cx="4" cy="18" r="1"/>',"stats":'<path d="M12 3a9 9 0 109 9h-9z"/><path d="M15 3.5A9 9 0 0120.5 9H15z"/>',"discipline":'<path d="M12 3l8 3v6c0 4.5-3.4 8-8 9-4.6-1-8-4.5-8-9V6z"/><path d="M8.5 12l2.5 2.5 4.5-5"/>'};
 function nav(page,title,right='',opt={}){const P=[['index','สรุป'],['trades','ไม้ทั้งหมด'],['stats','สถิติ'],['discipline','วินัย']];
  const net=a=>sum(RAW_TRADES.filter(t=>!t.open&&t.acct===a.login),t=>t.profit),live=a=>a&&(a.equity>0||RAW_TRADES.some(t=>t.open&&t.acct===a.login));
  const menu=[...ACCTS].reverse().map(a=>`<div data-a="${a.login}" class="${String(a.login)===SEL?'on':''}"><span><i class="dd${live(a)?' live':''}"></i>${a.name||a.login}<small>#${a.login}</small></span><b class="num ${cls(net(a))}">${money(net(a))}</b></div>`).join('')+
@@ -105,8 +140,9 @@ function nav(page,title,right='',opt={}){const P=[['index','สรุป'],['tra
  <div class="links">${P.map(([f,n])=>`<a href="${f}.html" class="${f===page?'on':''}">${n}</a>`).join('')}</div><div class="sp"></div>
  <div class="ic"><div style="position:relative"><span class="acct" id="acb"><span class="d"${SEL!=='all'&&!live(ACCTS.find(a=>String(a.login)===SEL))?' style="background:#c7c7cc;animation:none"':''}></span>${SELNAME} <svg viewBox="0 0 24 24" style="width:11px;height:11px;stroke:#424245;fill:none;stroke-width:2.6"><path d="M6 9l6 6 6-6"/></svg></span><div class="amenu" id="am">${menu}</div></div>
  <span class="m num" style="font-size:12px" id="sync">GOLD# ${fmt(BARS.H1.at(-1)[4])}</span>${SET.hide?'<span class="pv" title="ซ่อนยอดเงินอยู่ · ปิดได้ในตั้งค่า">ซ่อน $</span>':''}
- <span class="icb" id="shareBtn" title="Export รูป">${IC.share}</span><span class="icb" id="setBtn" title="ตั้งค่า">${IC.gear}</span><a class="icb" title="เปิดเวอร์ชันเดิม (v3)" href="../trade_chart.html">${IC.back}</a></div></div></nav>
+ <span class="icb" id="shareBtn" title="Export รูป">${IC.share}</span><span class="icb" id="setBtn" title="ตั้งค่า">${IC.gear}</span></div></div></nav>
  <div class="ln"><div class="in"><h2>${title}</h2><span class="m" style="font-size:13px">${SELNAME} · อัปเดต ${+BUILT.slice(8,10)}/${+BUILT.slice(5,7)} ${BUILT.slice(11,16)}</span><div class="sp"></div>${pills}${right}</div></div>`);
+ document.body.insertAdjacentHTML('beforeend',`<nav class="tabbar">${P.map(([f,n])=>`<a href="${f}.html" class="${f===page?'on':''}"><svg viewBox="0 0 24 24">${TABI[f]}</svg>${n}</a>`).join('')}</nav>`);
  $('#acb').onclick=e=>{e.stopPropagation();$('#am').classList.toggle('on')};document.addEventListener('click',()=>$('#am').classList.remove('on'));
  $$('#am div').forEach(d=>d.onclick=()=>{lset('v4-acct',d.dataset.a);location.hash='';location.reload()});
  if($('#per')){$('#per').onclick=e=>{const b=e.target.closest('b');if(!b)return;if(b.dataset.p==='custom'){e.stopPropagation();const o=$('#dpop').classList.toggle('on');if(o)datePicker.open();return}lset('v4-per',b.dataset.p);location.hash='';location.reload()};
@@ -145,7 +181,9 @@ function datePicker(minD){const P=$('#dpop'),TD2=['จ','อ','พ','พฤ','�
   $('#dcancel').onclick=()=>P.classList.remove('on');
   $('#dok').onclick=()=>{lset('v4-from',lo);lset('v4-to',hi);lset('v4-per','custom');location.hash='';location.reload()}}}
 // build.py รันข้างหลังตอนเปิดแอป เสร็จแล้ว reload เอง
-function poll(){const s=document.createElement('script');s.src='../stamp.js?'+Date.now();
+if('serviceWorker' in navigator&&location.protocol==='https:')navigator.serviceWorker.register('sw.js').catch(()=>{}); // เปิดเร็ว + ไม่มีเน็ตก็ดูได้
+function poll(){if(location.protocol!=='file:')return; // บนเว็บไม่ต้อง poll (ข้อมูลอัปเดตตอนอัปโหลดใหม่)
+ const s=document.createElement('script');s.src='../stamp.js?'+Date.now();
  s.onload=()=>{s.remove();const st=window.STAMP||{};if(st.built&&st.built!==BUILT){location.reload();return}
   const sy=$('#sync');if(sy)sy.textContent=st.state==='building'?'กำลังดึงข้อมูลใหม่…':`GOLD# ${fmt(BARS.H1.at(-1)[4])}`;setTimeout(poll,2500)};
  s.onerror=()=>{s.remove();setTimeout(poll,5000)};document.head.appendChild(s)}
@@ -160,9 +198,10 @@ function openSettings(){const n=(k,lab,sub,step,min)=>`<div class="row"><span>${
   <h4>กฎของมึง</h4><div class="grpw">${n('maxLot','lot สูงสุดต่อไม้','เกินนี้ = ผิดกฎ lot เกิน',0.01,0.01)}${n('maxOpen','ไม้เปิดพร้อมกันสูงสุด','ใช้ในการ์ดวันนี้',1,1)}${n('slDay','โดน SL กี่ไม้แล้วหยุดวันนั้น','ใช้ในการ์ดวันนี้',1,1)}${n('revMin','เปิดใหม่เร็วกว่านี้หลังแพ้ = แก้มือ','หน่วยนาที',5,1)}</div>
   <h4>นับเป็นผิดกฎ</h4><div class="grpw">${Object.keys(FLN).map(f=>tg('r:'+f,FLN[f],FLD[f],SET.rules[f])).join('')}</div>
   <h4>Vault</h4><div class="grpw">${n('vaultPct','% ของกำไรไม้ชนะที่ต้องโยก','ตามอายุ · แก้ตอนวันเกิด',1,1)}${ac('battle','เลขบัญชีพอร์ตรบ','บัญชีที่ใช้กฎนี้')}${ac('vault','เลขบัญชี vault','นับเงินที่โอนเข้าบัญชีนี้เป็นการโยก')}</div>
-  <h4>การแสดงผล</h4><div class="grpw">${tg('hide','ซ่อนยอดเงิน','แสดงเป็น % ของเงินฝากแทน · ไว้แคปให้คนอื่นดู',SET.hide)}</div>
+  <h4>การแสดงผล</h4><div class="grpw"><div class="row"><span>ธีม<i>อัตโนมัติ = ตามโหมดมืด/สว่างของเครื่อง</i></span><span class="seg" id="thm">${[['auto','อัตโนมัติ'],['light','สว่าง'],['dark','มืด']].map(([k,l])=>`<b data-t="${k}" class="${(window.THEME||'auto')===k?'on':''}">${l}</b>`).join('')}</span></div>${tg('hide','ซ่อนยอดเงิน','แสดงเป็น % ของเงินฝากแทน · ไว้แคปให้คนอื่นดู',SET.hide)}</div>
   <div class="sh-f"><button class="btn ghost" id="sreset">ค่าเริ่มต้น</button><button class="btn" id="ssave">บันทึก</button></div>`);
  $('#sx').onclick=closeSheet;
+ $('#thm').onclick=e=>{const b=e.target.closest('b');if(!b)return;lset('v4-theme',b.dataset.t);location.reload()};
  $$('.stp button').forEach(b=>b.onclick=()=>{const i=$(`.stp input[data-k="${b.dataset.k}"]`);i.value=Math.max(+i.min,+(+i.value+ +b.dataset.d).toFixed(2))});
  $$('.sheet .tg2').forEach(s=>s.onclick=()=>s.classList.toggle('off'));
  $('#sreset').onclick=()=>{lset('v4-set','{}');location.reload()};
@@ -177,13 +216,13 @@ function openShare(){sheet(`<div class="sh-h"><b>Export รูป</b><span class
  document.fonts.ready.then(draw);$('#sx').onclick=closeSheet;$('#shh').onclick=e=>{hide=!hide;e.target.classList.toggle('off',!hide);draw()};
  $('#shdl').onclick=()=>draw().toBlob(b=>{const a=document.createElement('a');a.href=URL.createObjectURL(b);a.download=`xau-${SELNAME.replace(/\s+/g,'-')}-${PER}-${TODAY}.png`;a.click()})}
 function shareCanvas(hide){const W=1080,H=1350,c=document.createElement('canvas');c.width=W;c.height=H;const g=c.getContext('2d'),S=ALL;
- const F='-apple-system,"SF Pro Display",Inter,"Noto Sans Thai",sans-serif',M=v=>hide?(v<0?'−':v>0?'+':'')+fmt(Math.abs(v)/DEP*100,1)+'%':(v<0?'−':v>0?'+':'')+'$'+fmt(Math.abs(v));
+ const F='-apple-system,"SF Pro Display",Inter,"Noto Sans Thai",sans-serif',M=v=>hide?(v<0?'−':v>0?'+':'')+fmt(Math.abs(v)/PBASE*100,1)+'%':(v<0?'−':v>0?'+':'')+'$'+fmt(Math.abs(v));
  const txt=(s,x,y,size,col,w=600,al='left')=>{g.font=`${w} ${size}px ${F}`;g.fillStyle=col;g.textAlign=al;g.fillText(s,x,y)};
  const rr=(x,y,w,h,r,col)=>{g.fillStyle=col;g.beginPath();g.roundRect(x,y,w,h,r);g.fill()};
  g.fillStyle='#f5f5f7';g.fillRect(0,0,W,H);
  txt('XAU Trade Replay',80,110,34,'#1d1d1f',700);txt(`${SELNAME} · ${PERNAME} · ${RANGETXT}`,80,158,26,'#6e6e73',500);
  txt('กำไรสุทธิ',80,262,30,'#6e6e73',600);txt(M(S.net),76,370,118,S.net>=0?'#248a3d':'#e30000',700);
- txt(`${hide?'':`${S.net>=0?'+':''}${fmt(S.net/DEP*100,1)}% ของเงินฝาก · `}${S.n} ไม้`,80,425,30,'#1d1d1f',600);
+ txt(`${hide?'':`${S.net>=0?'+':''}${fmt(S.net/PBASE*100,1)}% ${PBLAB} · `}${S.n} ไม้`,80,425,30,'#1d1d1f',600);
  rr(60,470,W-120,400,36,'#fff');const V=[0,...T.reduce((a,t)=>(a.push((a.at(-1)||0)+t.profit),a),[])],mn=Math.min(...V),mx=Math.max(...V),X=i=>100+i/(V.length-1)*(W-200),Y=v=>820-(v-mn)/((mx-mn)||1)*300;
  const gr=g.createLinearGradient(0,520,0,840);gr.addColorStop(0,'rgba(0,113,227,.22)');gr.addColorStop(1,'rgba(0,113,227,0)');
  g.beginPath();V.forEach((v,i)=>i?g.lineTo(X(i),Y(v)):g.moveTo(X(i),Y(v)));g.lineTo(X(V.length-1),840);g.lineTo(X(0),840);g.closePath();g.fillStyle=gr;g.fill();
@@ -205,10 +244,13 @@ function equity(el,L,o={}){const W=1100,H=o.h||300,p=10,byTime=o.mode==='time',V
  const mn=Math.min(...V),mx=Math.max(...V),X=i=>p+FX[i]*(W-2*p),Y=y=>H-p-(y-mn)/(mx-mn||1)*(H-2*p);
  const d=V.map((y,i)=>(i?'L':'M')+X(i).toFixed(1)+' '+Y(y).toFixed(1)+(byTime&&i<V.length-1?' H'+X(i+1).toFixed(1):'')).join(' '),id='g'+Math.random().toString(36).slice(2,6);
  let g='';for(let k=0;k<=3;k++){const y=p+k*(H-2*p)/3;g+=`<line x1="0" x2="${W}" y1="${y}" y2="${y}" stroke="#f2f2f5"/>`}
+ // หมุดฝาก (เขียว) / ถอน (แดง) / โยก vault (ม่วง) ใต้กราฟ เฉพาะโหมดตามเวลา
+ const MK=byTime&&o.marks?o.marks.filter(c=>c.t>=ta&&c.t<=tb).map(c=>{const k=ckind(c),col=k==='dep'?'#34c759':k==='vault'?'#af52de':c.amt>0?'#34c759':'#ff3b30',x=(p+(c.t-ta)/((tb-ta)||1)*(W-2*p)).toFixed(1);
+  return `<line x1="${x}" x2="${x}" y1="${H-18}" y2="${H}" stroke="${col}" stroke-width="3" stroke-linecap="round" vector-effect="non-scaling-stroke"><title>${dts(c.t)} · ${CKN[k]} ${money(c.amt)}</title></line>`}).join(''):'';
  el.classList.add('cw');el.innerHTML=`<svg viewBox="0 0 ${W} ${H}" preserveAspectRatio="none" style="width:100%;height:${o.hpx||H}px;display:block">
   <defs><linearGradient id="${id}" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#0071e3" stop-opacity=".2"/><stop offset="1" stop-color="#0071e3" stop-opacity="0"/></linearGradient></defs>${o.grid===false?'':g}
   <line x1="0" x2="${W}" y1="${Y(0)}" y2="${Y(0)}" stroke="rgba(0,0,0,.18)" stroke-dasharray="3 4" vector-effect="non-scaling-stroke"/>
-  <path d="${d} L ${X(V.length-1)} ${H} L ${X(0)} ${H} Z" fill="url(#${id})"/><path d="${d}" fill="none" stroke="#0071e3" stroke-width="2.4" stroke-linejoin="round" vector-effect="non-scaling-stroke"/></svg>
+  <path d="${d} L ${X(V.length-1)} ${H} L ${X(0)} ${H} Z" fill="url(#${id})"/><path d="${d}" fill="none" stroke="#0071e3" stroke-width="2.4" stroke-linejoin="round" vector-effect="non-scaling-stroke"/>${MK}</svg>
   <div class="vl"></div><div class="hdot"></div><div class="tip num"></div>`;
  if(o.static)return;const vl=el.querySelector('.vl'),dot=el.querySelector('.hdot'),tip=el.querySelector('.tip');
  const near=e=>{const r=el.getBoundingClientRect(),f=((e.clientX-r.left)/r.width*W-p)/(W-2*p);let b=1;for(let i=1;i<V.length;i++)if(Math.abs(FX[i]-f)<Math.abs(FX[b]-f))b=i;return b};
@@ -220,10 +262,13 @@ function equity(el,L,o={}){const W=1100,H=o.h||300,p=10,byTime=o.mode==='time',V
  el.onmouseleave=()=>{vl.style.display=dot.style.display=tip.style.display='none'};
  if(o.onClick)el.onclick=e=>o.onClick(L[near(e)-1])}
 // ===== กราฟแท่งรายช่วง (บวกขึ้น ลบลงใต้เส้นศูนย์) + hover =====
-function periodBars(el,E,lab,tipLab,H=240){const W=Math.max(300,el.clientWidth||1100),mxp=Math.max(0,...E.map(e=>e[1].p)),mnp=Math.min(0,...E.map(e=>e[1].p)),Y=v=>(E.length<9?28:10)+(mxp-v)/((mxp-mnp)||1)*(H-(E.length<9?56:20)),z=Y(0),cw=W/E.length,bw=Math.min(110,cw*.62);
+// ป้ายบนแท่งตอนช่องแคบ (มือถือ): ไม่มีทศนิยม หลักพันเป็น k
+const shortMoney=v=>{if(SET.hide)return money(v);const a=Math.abs(v);return (v<0?'−':v>0?'+':'')+'$'+(a>=1000?fmt(a/1000,1)+'k':fmt(a,0))};
+function periodBars(el,E,lab,tipLab,H=240){const W=Math.max(300,el.clientWidth||1100),mxp=Math.max(0,...E.map(e=>e[1].p)),mnp=Math.min(0,...E.map(e=>e[1].p)),Y=v=>28+(mxp-v)/((mxp-mnp)||1)*(H-56),z=Y(0),cw=W/E.length,bw=Math.min(110,cw*.62),
+  dense=cw<52,iMx=E.findIndex(e=>e[1].p===mxp),iMn=E.findIndex(e=>e[1].p===mnp),step=Math.max(1,Math.ceil(46/cw)); // แท่งแคบ: ตัวเลขเฉพาะสูงสุด/ต่ำสุด (แตะแท่งดูตัวเลขเต็ม) ป้ายเดือนเว้นระยะ
  el.style.position='relative';el.innerHTML=`<svg viewBox="0 0 ${W} ${H}" style="width:100%;height:${H}px;display:block;overflow:visible" class="pbar num"><line x1="0" x2="${W}" y1="${z}" y2="${z}" stroke="#d2d2d7"/>`+E.map(([k,o],i)=>{const x=i*cw+(cw-bw)/2,y=Math.min(Y(o.p),z),h=Math.max(2,Math.abs(Y(o.p)-z));
-  return `<g class="pg" data-i="${i}"><rect x="${i*cw}" y="0" width="${cw}" height="${H}" fill="transparent"/><rect class="pr" x="${x}" y="${y}" width="${bw}" height="${h}" rx="${Math.min(8,bw/4)}" fill="${o.p>=0?'#34c759':'#ff3b30'}" style="transform-origin:${x+bw/2}px ${z}px"/>${E.length<9?`<text x="${x+bw/2}" y="${o.p>=0?y-8:y+h+18}" text-anchor="middle" font-size="${E.length<7?15:13}" font-weight="600" fill="${o.p>=0?'#248a3d':'#e30000'}">${money(o.p)}</text>`:''}</g>`}).join('')+'</svg><div class="tip num"></div>'+
-  `<div style="display:flex;margin-top:8px">${E.map(([k],i)=>`<div class="m num" style="flex:1;text-align:center;font-size:12px">${i%Math.ceil(E.length/12)?'':lab(k)}</div>`).join('')}</div>`;
+  return `<g class="pg" data-i="${i}"><rect x="${i*cw}" y="0" width="${cw}" height="${H}" fill="transparent"/><rect class="pr" x="${x}" y="${y}" width="${bw}" height="${h}" rx="${Math.min(8,bw/4)}" fill="${o.p>=0?'#34c759':'#ff3b30'}" style="transform-origin:${x+bw/2}px ${z}px"/>${(!dense||i===iMx||i===iMn)?`<text x="${x+bw/2}" y="${o.p>=0?y-8:y+h+18}" text-anchor="middle" font-size="${cw<90?12:E.length<7?15:13}" font-weight="600" fill="${o.p>=0?'#248a3d':'#e30000'}">${cw<90?shortMoney(o.p):money(o.p)}</text>`:''}</g>`}).join('')+'</svg><div class="tip num"></div>'+
+  `<div style="display:flex;margin-top:8px">${E.map(([k],i)=>`<div class="m num" style="flex:1;text-align:center;font-size:12px">${i%step?'':lab(k)}</div>`).join('')}</div>`;
  const tip=el.querySelector('.tip');el.querySelectorAll('.pg').forEach(g=>{g.onmouseenter=()=>{const [k,o]=E[g.dataset.i],r=el.getBoundingClientRect(),i=+g.dataset.i;
    tip.innerHTML=`<b>${tipLab(k)}</b><br><span class="${cls(o.p)}" style="font-weight:600">${money(o.p)}</span> · ${o.n} ไม้ · ชนะ ${Math.round(o.w/o.n*100)}%`;tip.style.display='block';
    const cx=(i+.5)/E.length*r.width;tip.style.left=Math.max(0,Math.min(r.width-tip.offsetWidth,cx-tip.offsetWidth/2))+'px';tip.style.top=Math.max(0,Y(Math.max(o.p,0))/H*H-tip.offsetHeight-12)+'px'};

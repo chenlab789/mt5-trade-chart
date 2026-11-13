@@ -1,0 +1,54 @@
+/* ===== ธีมมืดแบบ Apple — โหลดเป็นไฟล์สุดท้าย ทับสีตายตัวของ v4 =====
+   เปิดเมื่อ: เครื่องเป็นโหมดมืด (และไม่ได้เลือก "สว่าง") หรือ เลือก "มืด" ในตั้งค่า (<html data-theme="dark">) */
+@media (prefers-color-scheme:dark){:root:not([data-theme="light"]){color-scheme:dark;
+ --bg:#000;--card:#1c1c1e;--card2:#2c2c2e;--fill:#2c2c2e;--tx:#f5f5f7;--mute:#a1a1a6;--mute2:#8e8e93;--sep:#38383a;
+ --acc:#2997ff;--acc2:#64b5ff;--acc3:#0a4a8c;--accbg:#0a2a4d;--win:#30d158;--winbg:#0f2e18;--loss:#ff453a;--lossbg:#3a1412;--warn:#ff9f0a;--warnbg:#3a2600;
+ --sh:0 0 0 1px rgba(255,255,255,.05);--shh:0 22px 48px -12px rgba(0,0,0,.8),0 0 0 1px rgba(255,255,255,.08);--dk:1}}
+:root[data-theme="dark"]{color-scheme:dark;
+ --bg:#000;--card:#1c1c1e;--card2:#2c2c2e;--fill:#2c2c2e;--tx:#f5f5f7;--mute:#a1a1a6;--mute2:#8e8e93;--sep:#38383a;
+ --acc:#2997ff;--acc2:#64b5ff;--acc3:#0a4a8c;--accbg:#0a2a4d;--win:#30d158;--winbg:#0f2e18;--loss:#ff453a;--lossbg:#3a1412;--warn:#ff9f0a;--warnbg:#3a2600;
+ --sh:0 0 0 1px rgba(255,255,255,.05);--shh:0 22px 48px -12px rgba(0,0,0,.8),0 0 0 1px rgba(255,255,255,.08);--dk:1}
+
+/* ตัวเลือกเดียวกันใช้ทั้ง 2 กรณี: เขียนกฎด้วย .dk ที่ app.js ใส่ให้ <html> เมื่ออยู่ในโหมดมืดจริง */
+html.dk body{background:var(--bg);color:var(--tx)}
+html.dk .gn{background:rgba(22,22,23,.8);border-color:rgba(255,255,255,.08)}
+html.dk .ln{background:rgba(0,0,0,.72);border-color:rgba(255,255,255,.08)}
+html.dk .links a,html.dk .pills b,html.dk .seg b{color:#d1d1d6}
+html.dk .links a.on,html.dk .links a:hover{color:var(--tx)}
+html.dk .icb svg{stroke:#d1d1d6}html.dk .icb:hover,html.dk .acct:hover,html.dk .pills b:hover{background:rgba(255,255,255,.08)}
+html.dk .pills b.on{background:var(--tx);color:#000}
+html.dk .seg{background:#2c2c2e}html.dk .seg b.on{background:#636366;color:#fff}
+html.dk .btn.ghost{background:var(--card);color:var(--tx);border-color:var(--sep)}
+html.dk .chip{background:#2c2c2e;color:var(--tx)}html.dk .chip:hover{background:#3a3a3c}html.dk .xf .chip.on{background:var(--tx);color:#000}
+html.dk .logo i{background:#f5f5f7}html.dk .logo svg{stroke:#000}
+html.dk .amenu,html.dk .dpop,html.dk .tip,html.dk .ctip,html.dk #ctip,html.dk #legend{background:rgba(44,44,46,.97)!important;border-color:var(--sep);color:var(--tx)}
+html.dk .amenu div:hover,html.dk .dpd:hover:not(.st):not(.en){background:#3a3a3c}html.dk .amenu div.on{background:var(--accbg)}
+html.dk .dpd.dis{color:#48484a}
+html.dk td{border-color:#2c2c2e}html.dk tbody tr:hover td,html.dk .row:hover,html.dk .gb:hover,html.dk .rule:hover,html.dk .tr:hover,html.dk a.xr:hover{background:#2c2c2e}
+html.dk .row+.row:before,html.dk .rule+.rule:before,html.dk .xr+.xr,html.dk .cmp{border-color:#2c2c2e}
+html.dk .track,html.dk .gb .t2,html.dk .mfe .bar,html.dk .dots i{background:#2c2c2e}
+html.dk .cd{background:#1c1c1e}html.dk .b .cd:not(.x):not(.e):not(.wk){background:#2c2c2e}html.dk .cd.wk{background:transparent;border-color:#48484a}
+html.dk .cd.p .am{color:#c7f5d3}html.dk .cd.n .am{color:#ffd0cc}html.dk .cd.p .dn,html.dk .cd.n .dn,html.dk .cd .sb{color:rgba(255,255,255,.6)}
+html.dk .dh{background:rgba(28,28,30,.94)}html.dk .tr.hv{background:#1f2a3a}
+html.dk .mfe .bar .x{background:var(--card)}html.dk .kbd{background:#2c2c2e;border-color:#48484a;color:var(--mute)}
+html.dk .xk>div{background:#2c2c2e}html.dk .xp{background:var(--card);box-shadow:0 40px 100px rgba(0,0,0,.7)}html.dk .xp-x{background:#2c2c2e;color:var(--tx)}html.dk .xp-x:hover{background:#3a3a3c}
+html.dk .sheet{background:#000}html.dk .grpw{background:var(--card)}html.dk .sheet .row+.row:before{border-color:#2c2c2e}
+html.dk .stp button{background:#2c2c2e;color:var(--tx)}html.dk .stp input,html.dk .acin,html.dk .drow input{background:#2c2c2e;color:var(--tx);border-color:#48484a}
+html.dk .tg2.off{background:#39393d}
+html.dk .tabbar{background:rgba(22,22,23,.88);border-color:rgba(255,255,255,.1)}
+html.dk .tabbar a{color:#8e8e93}html.dk .tabbar a.on{color:var(--acc)}
+html.dk footer{border-color:#2c2c2e}
+html.dk .badge{background:#f5f5f7;color:#000}
+/* สีที่ฝังเป็น inline style / แอตทริบิวต์ SVG ในโค้ด */
+html.dk [style*="background:#fff;"],html.dk [style*="background:#fff\""],html.dk [style*="background:#fff8ec"]{background:var(--card2)!important}
+html.dk [style*="background:#fff8ec"]{background:var(--warnbg)!important}
+html.dk [fill="#1d1d1f"]{fill:var(--tx)}html.dk [stroke="#1d1d1f"]{stroke:var(--tx)}
+html.dk [fill="#fff"],html.dk [fill="#ffffff"]{fill:var(--card)}
+html.dk [stroke="#f2f2f5"],html.dk [stroke="#f0f0f2"]{stroke:#2c2c2e}html.dk [stroke="#d2d2d7"],html.dk [stroke="#c7c7cc"]{stroke:#48484a}
+html.dk [fill="#86868b"]{fill:#8e8e93}html.dk [fill="#248a3d"]{fill:var(--win)}html.dk [fill="#e30000"]{fill:var(--loss)}
+html.dk [stroke="rgba(0,0,0,.18)"],html.dk [stroke="rgba(0,0,0,.2)"]{stroke:rgba(255,255,255,.25)}
+html.dk text[stroke="#fff"]{stroke:var(--card)}
+html.dk .hdot{background:var(--card)}
+@media (max-width:640px){html.dk .pills b{background:#2c2c2e;color:#d1d1d6}html.dk .pills b.on{background:var(--tx);color:#000}}
+html.dk [style*="background:#d2d2d7"]{background:#48484a!important}
+html.dk [style*="background:#f2f2f5"],html.dk [style*="background:#f5f5f7"],html.dk [style*="background:#f0f0f3"]{background:#2c2c2e!important}

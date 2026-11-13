@@ -56,7 +56,7 @@ def srv_offset(sym):
     return round(off) if abs(off) <= 14 else None
 
 
-def pull(login, server, sym):
+def pull(login, server, sym, cash_only=False):
     """ดึงข้อมูลบัญชีที่ login อยู่ตอนนี้ / pull everything from the currently logged-in account"""
     acct = m.account_info()
     if acct is None or (login and acct.login != login):
@@ -76,15 +76,15 @@ def pull(login, server, sym):
     # ไม้ทองทุก symbol ในบัญชี (เช่น GOLD# + GOLD24-7#), แท่งเทียนใช้ตัวที่เทรดเยอะสุด
     cnt = collections.Counter(d.symbol for d in all_deals if d.symbol and ('XAU' in d.symbol.upper() or 'GOLD' in d.symbol.upper()))
     syms = [sym] if sym else [s for s, _ in cnt.most_common()]
-    if not syms:
+    if not syms and not cash_only:
         raise Skip('ไม่เจอไม้ทองในบัญชีนี้ / no gold trades found')
-    sym = syms[0]
+    sym = syms[0] if syms else None  # cash_only (เช่น vault) = ไม่มีไม้ทองก็ได้
     for s in syms:
         if not m.symbol_select(s, True) or m.symbol_info_tick(s) is None:
             raise Skip(f'ไม่เจอ symbol {s} ใน MT5 / symbol {s} not found')
 
     # หา offset เวลาเซิร์ฟเวอร์ (tick.time เป็นเวลาเซิร์ฟเวอร์) — tick ค้างนาน (บัญชีเก่า) ใช้ค่าสำรอง
-    srv_off_h = srv_offset(sym)
+    srv_off_h = srv_offset(sym) if sym else None
     if srv_off_h is None:
         srv_off_h = FALLBACK_OFF
     shift = int((TZ_OUT - srv_off_h) * 3600)
@@ -96,6 +96,17 @@ def pull(login, server, sym):
     deals = [d for d in all_deals if d.symbol in syms]
     # ฝาก/ถอน/โอน (deal type 2 = balance)
     cash = [{'t': L(d.time), 'amt': d.profit, 'note': d.comment, 'acct': acct.login} for d in all_deals if d.type == 2]
+    # ไม้ที่ไม่ใช่ทอง (BTC/น้ำมัน/US500 ...) และดีลประเภทอื่น (ค่าธรรมเนียม/ปรับยอด) -> เงินในพอร์ตเปลี่ยนจริง แต่ไม่ใช่ไม้ทอง
+    # ไม่นับรายการพวกนี้ = equity ที่คำนวณเพี้ยนจากของจริง (เคยต่าง $148.65 จาก US500 ของบัญชี x)
+    for d in all_deals:
+        v = d.profit + d.swap + d.commission + d.fee
+        if d.type != 2 and not (d.symbol and ('GOLD' in d.symbol.upper() or 'XAU' in d.symbol.upper())) and abs(v) >= 0.005:
+            cash.append({'t': L(d.time), 'amt': round(v, 2), 'note': f'ไม้ {d.symbol}' if d.symbol else f'ดีลประเภท {d.type}', 'acct': acct.login, 'kind': 'other'})
+    if not syms:  # บัญชีพักเงิน: เก็บแค่เงินเข้าออก + ไม้ที่ไม่ใช่ทอง
+        info = {'login': acct.login, 'server': acct.server, 'balance': acct.balance, 'equity': acct.equity,
+                'csize': 100, 'sym': '', 'first': min([c['t'] for c in cash] or [NOW_LOCAL()]), 'cash_only': True}
+        print(f'{acct.login} cash only: {len(cash)} entries')
+        return info, [], cash, {k: [] for k in TFS}
     csizes = {s: m.symbol_info(s).trade_contract_size for s in syms}
     csize = csizes[sym]
     orders = {o.ticket: o for o in m.history_orders_get(H0, H1) or []}
@@ -266,6 +277,12 @@ results, skipped = [], []
 try:
     for a in ACCOUNTS:
         login, server = int(a.get('login') or 0), a.get('server') or ''
+        if a.get('source') == 'taxreport':  # บัญชีเก่าที่ล็อกอินไม่ได้แล้ว: ใช้ cache จาก import_taxreport.py เสมอ (แม้ --full)
+            f = CACHE / f'{login}.json'
+            if f.exists():
+                r = json.loads(f.read_text(encoding='utf-8')); r[0]['name'] = a.get('name') or ''
+                results.append(tuple(r)); print(f'{login} from tax report'); continue
+            skipped.append(f'{login}: ยังไม่ได้นำเข้า — รัน python import_taxreport.py'); continue
         hit = load_cache(login)
         if hit:
             hit[0]['name'] = a.get('name') or ''
@@ -274,7 +291,7 @@ try:
         if login and (cur is None or cur.login != login) and not m.login(login, server=server):
             skipped.append(f'{login}: สลับบัญชีไม่ได้ {m.last_error()} — login ใน MT5 แล้วติ๊ก Save password ก่อน'); continue
         try:
-            info, trades, cash, bars = pull(login, server, a.get('symbol') or '')
+            info, trades, cash, bars = pull(login, server, a.get('symbol') or '', bool(a.get('cash_only')))
         except Skip as e:
             skipped.append(f'{login}: {e}'); continue
         info['name'] = a.get('name') or ''
@@ -291,6 +308,9 @@ if not results:
     stamp('error')
     fail('ดึงไม่ได้สักบัญชี — ไม่เขียนทับหน้าเว็บ / no account could be read, aborting\n' + '\n'.join(skipped))
 
+PHASE = {int(a.get('login') or 0): a.get('phase') for a in ACCOUNTS}  # ช่วงพัฒนาการ (config "phase") ไว้เทียบในหน้าสถิติ
+for r in results:
+    r[0]['phase'] = PHASE.get(r[0]['login'])
 # บัญชีเรียงเก่า -> ใหม่, แท่งเทียนช่วงที่ทับกันใช้ของบัญชีที่ใหม่กว่า (symbol ต่างกันเล็กน้อย เช่น Gold# vs GOLD24-7#)
 results.sort(key=lambda r: r[0]['first'])
 bars = {}
@@ -301,6 +321,16 @@ for k in TFS:
     bars[k] = [merged[t] for t in sorted(merged)]
 trades = sorted((t for r in results for t in r[1]), key=lambda t: t['t0'])
 cash = sorted((c for r in results for c in r[2]), key=lambda c: c['t'])
+for c in cash:  # DIV-/FVA- = ปันผล/ปรับราคาของดัชนี-น้ำมัน -> กำไรขาดทุน ไม่ใช่ฝากถอน (ทำตอนรวม ใช้กับ cache ได้)
+    if (c.get('note') or '').upper().startswith(('DIV-', 'FVA-', 'FEE')):  # + ค่าธรรมเนียม
+        c['kind'] = 'other'
+    # EXP06 / EXP01 (ไม่มีรหัสต่อท้าย) = XM ล้างยอดติดลบเป็น 0 หลังพอร์ตแตก (Negative Balance Protection) ไม่ใช่เงินฝาก
+    # ยืนยัน: ยอดก่อนหน้า −41.59 -> EXP01 0.76 + EXP06 40.83 = 0 พอดี (24/9/25), −67.84 -> 6.89 + 60.95 (30/9/25)
+    if (c.get('note') or '').strip().upper() in ('EXP06', 'EXP01'):
+        c['kind'] = 'other'; c['note'] = 'XM ล้างยอดติดลบ (' + c['note'].strip() + ')'
+    # (MW) เข้า = เงินจากกระเป๋า XM ที่ไม่มีบัญชีไหนโอนเข้าไป = เงินรางวัลที่ XM ให้ (เฉินยืนยัน 13/11/26) -> กำไร ไม่ใช่ทุน
+    elif '(MW)' in (c.get('note') or '').upper() and c['amt'] > 0:
+        c['kind'] = 'other'; c['note'] = 'XM เงินรางวัล (' + c['note'].strip() + ')'
 for t in trades:  # cache เก่ายังใช้ชื่อ 'sl' = SL ตอนเปิด
     if 'sl0o' not in t and not t.get('open') and 'slsrc' not in t:
         t['sl0o'] = t.get('sl')
@@ -315,13 +345,18 @@ accts = [r[0] for r in results]
 
 # ข้อมูลแยกไฟล์ data.js -> หน้าเว็บเปิดได้ทันทีด้วยข้อมูลรอบก่อน แล้ว reload เองเมื่อรอบนี้เสร็จ
 built = dt.datetime.now().strftime('%Y-%m-%d %H:%M:%S')
-(HERE / 'data.js').write_text('const BARS=%s;const RAW_TRADES=%s;const RAW_CASH=%s;const ACCTS=%s;const META=%s;const BUILT=%s;' % (
-    json.dumps(bars, separators=(',', ':')), json.dumps(trades), json.dumps(cash), json.dumps(accts),
-    json.dumps({'maxLot': MAX_LOT, 'tz': TZ_OUT}), json.dumps(built)), encoding='utf-8')
+(HERE / 'data.js').write_text('const BARS=%s;const RAW_TRADES=%s;const RAW_CASH=%s;const ACCTS=%s;const META=%s;const BUILT=%s;const RAW_OTHER=%s;' % (
+    json.dumps(bars, separators=(',', ':')), json.dumps(trades), json.dumps([c for c in cash if c.get('kind') != 'other']), json.dumps(accts),
+    json.dumps({'maxLot': MAX_LOT, 'tz': TZ_OUT}), json.dumps(built), json.dumps([c for c in cash if c.get('kind') == 'other'])), encoding='utf-8')
 out = HERE / 'trade_chart.html'
 out.write_text((HERE / 'template.html').read_text(encoding='utf-8'), encoding='utf-8-sig')
 (HERE / 'stamp.json').write_text(json.dumps({'built': built}), encoding='utf-8')
 stamp('done', built); DONE.append(1)
+# ขึ้นเว็บ (Cloudflare Pages มีล็อกอิน) ข้างหลัง ถ้าตั้ง "web" ใน config.json / upload to the web in the background
+if cfg.get('web'):
+    import subprocess
+    subprocess.Popen([sys.executable.replace('python.exe', 'pythonw.exe'), str(HERE / 'deploy_web.py')], cwd=HERE,
+                     creationflags=getattr(subprocess, 'CREATE_NO_WINDOW', 0))
 print(f'{len(accts)} accounts, {len(trades)} trades -> {out}')
 if skipped:
     msg = 'ข้ามบางบัญชี / skipped:\n' + '\n'.join(skipped)
