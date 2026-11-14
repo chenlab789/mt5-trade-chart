@@ -20,25 +20,27 @@ Replay your whole MetaTrader 5 history on candlestick charts, with statistics, d
 - **มือถือ**: ขึ้นเว็บส่วนตัวบน Cloudflare Pages แบบมีรหัสผ่าน (ไม่บังคับ)
 
 ### สิ่งที่ต้องมี
-- Windows ที่ลง **MetaTrader 5** และ login บัญชีไว้ (ไลบรารี Python ของ MT5 ใช้ได้บน Windows เท่านั้น)
-- **Python 3.10 ขึ้นไป** (ตอนลงติ๊ก "Add python.exe to PATH")
+- คอม **Windows** ที่ลงโปรแกรม **MetaTrader 5** (MT4 และแอปมือถือใช้ไม่ได้)
 
-### ติดตั้ง (ครั้งแรก)
-1. ดาวน์โหลดโปรเจกต์นี้ (Code → Download ZIP) แล้วแตกไฟล์
+### ติดตั้ง (ไม่ต้องลงอะไรเพิ่ม)
+1. ดาวน์โหลด **`TradeReplay-win.zip`** จากหน้า [Releases](../../releases) แล้วแตกไฟล์ไว้ที่ไหนก็ได้ (ทั้งโฟลเดอร์ `TradeReplay`)
 2. เปิด MetaTrader 5 แล้ว login บัญชีที่เทรด (ติ๊ก **Save password**)
-3. ดับเบิลคลิก **`setup.bat`** มันจะลงไลบรารี ถามบัญชีที่จะดึง แล้วเปิดแอปให้
+3. ดับเบิลคลิก `TradeReplay.exe` ในโฟลเดอร์นั้น → หน้า "เริ่มต้นใช้งาน" พาทำ 3 ขั้น: เช็คการเชื่อมต่อ MT5 → ติ๊กบัญชีที่โปรแกรมสแกนเจอใน MT5 → กด "ดึงข้อมูลเลย" เสร็จแล้วพาเข้าหน้าสรุปเอง
 
-หลายบัญชี: login ทุกบัญชีใน MT5 สักครั้ง (ติ๊ก Save password) แล้วใส่เลขบัญชีตอน setup โปรแกรมจะสลับบัญชีให้เองตอนดึงข้อมูล แล้วสลับกลับ ไม่เก็บรหัสผ่าน
+> Windows อาจขึ้น "Windows protected your PC" เพราะโปรแกรมยังไม่ได้ซื้อใบรับรอง กด **More info → Run anyway** (ตัวโปรแกรมอ่านข้อมูลอย่างเดียว ไม่ส่งอะไรออกนอกเครื่อง โค้ดทั้งหมดอยู่ใน repo นี้)
+
+หลายบัญชี: โปรแกรมสแกนหาทุกบัญชีที่ MT5 เครื่องนั้นเคย login ให้ติ๊กเลือก (บัญชีที่ไม่เจอ: login ใน MT5 + ติ๊ก Save password แล้วกดสแกนใหม่) ตอนดึงข้อมูลโปรแกรมสลับบัญชีให้เองแล้วสลับกลับ ไม่เก็บรหัสผ่าน
 
 ### ใช้งาน
-ดับเบิลคลิก **`open_v4.bat`** เปิดแอปทันทีด้วยข้อมูลรอบก่อน แล้วดึงข้อมูลใหม่ข้างหลัง เสร็จแล้วหน้าเว็บโหลดใหม่เอง
+- ดับเบิลคลิก **Trade Replay** — เห็นข้อมูลรอบก่อนทันที แล้วดึงข้อมูลใหม่ข้างหลัง หน้าจออัปเดตเองเมื่อเสร็จ
+- เพิ่ม/ลบบัญชี, ดึงใหม่ทั้งหมด, **อัปเดตเองทุกวัน** (ตั้ง Task Scheduler ให้), เขตเวลา: ⚙ → บัญชี · ดึงข้อมูลใหม่
+- ข้อมูลเก็บที่ `%LOCALAPPDATA%\TradeReplay` · คู่มือในแอป: ⚙ → วิธีใช้
 
-- ดึงใหม่ทั้งหมด: `python build.py --full`
-- บัญชีที่ปิดแล้ว (เงิน 0 ไม่มีไม้เปิด) เก็บไว้ใน `cache/` ไม่ต้องดึงซ้ำ
-- อยากให้อัปเดตเองทุกวัน: ตั้ง Task Scheduler ให้รัน `python build.py` ตามเวลาที่ต้องการ
+### สำหรับนักพัฒนา (รันจากโค้ด)
+ต้องมี Python 3.10+ → `pip install -r requirements.txt` → `python app.py` (ข้อมูลอยู่ในโฟลเดอร์โปรเจกต์) · สร้าง .exe: `make_exe.bat` → `dist\TradeReplay\TradeReplay.exe` + `dist\TradeReplay-win.zip` · ทางเก่าแบบหน้าจอดำ: `setup.bat` / `open_v4.bat` / `python build.py --full`
 
 ### `config.json`
-`setup.bat` สร้างให้ แก้เองได้
+โปรแกรมสร้างให้ (อยู่ในโฟลเดอร์ข้อมูล) แก้เองได้
 | ช่อง | ความหมาย |
 |---|---|
 | `accounts` | รายการบัญชี `{"login": 123, "server": "Broker-Server", "name": "ชื่อเล่น"}` · `"cash_only": true` = บัญชีพักเงิน (ไม่มีไม้) · `"broker": "xm"` = บังคับโปรไฟล์โบรก · `"phase": 1` = ใช้เทียบพัฒนาการหลายช่วง |
@@ -63,6 +65,15 @@ Replay your whole MetaTrader 5 history on candlestick charts, with statistics, d
 
 ---
 
+
+## ข้อควรรู้
+- **รองรับเต็มที่เฉพาะโบรก XM** ตอนนี้ — โบรกอื่นที่ใช้ MT5 ดึงไม้/สถิติได้ แต่ยอดฝาก/ถอน/โบนัสอาจแยกไม่ถูก
+- เปิดครั้งแรก Windows อาจขึ้น "Windows protected your PC" (โปรแกรมยังไม่มีใบรับรองผู้พัฒนา) → **More info → Run anyway**
+- บัญชีหลายสกุลเงิน: แสดงตามสกุลของแต่ละบัญชี · "ทุกบัญชีรวมกัน" รวมเฉพาะสกุลหลัก
+- ใช้ EA อยู่ + หลายบัญชี: ปิด "ดึงข้อมูลทุกครั้งที่เปิดโปรแกรม" (ตอนดึงต้องสลับบัญชีใน MT5)
+- ลบโปรแกรม: ตั้งค่า → "ลบโปรแกรมออกจากเครื่อง" (ลบข้อมูล + ตัวอัปเดตอัตโนมัติ + exe)
+- ไม่ส่งข้อมูลพอร์ตออกนอกเครื่อง · ต่อเน็ตแค่เช็คเวอร์ชันใหม่จาก GitHub Releases · ฟอนต์/ไลบรารีกราฟอยู่ในตัวโปรแกรม
+
 ## English
 
 ### Features
@@ -74,15 +85,18 @@ Replay your whole MetaTrader 5 history on candlestick charts, with statistics, d
 - Optional password-protected mobile site on Cloudflare Pages
 
 ### Requirements
-Windows with **MetaTrader 5** logged in (the MT5 Python API is Windows-only) and **Python 3.10+**.
+A **Windows** PC with **MetaTrader 5** (MT4 and the mobile apps are not supported).
 
-### Install
-1. Download this repo (Code → Download ZIP) and unzip it
-2. Open MetaTrader 5 and log in to your trading account (tick **Save password**)
-3. Double-click **`setup.bat`** – it installs the libraries, asks which accounts to track, then opens the app
+### Install (nothing else needed)
+1. Download **`TradeReplay-win.zip`** from [Releases](../../releases) and unzip it anywhere (keep the whole `TradeReplay` folder)
+2. Open MetaTrader 5 and log in (tick **Save password**)
+3. Double-click `TradeReplay.exe` – the "Get started" page walks you through 3 steps: MT5 connection check → tick the accounts it found in MT5 → "Pull data", then opens your summary
+
+Windows SmartScreen may warn because the app is unsigned: **More info → Run anyway**. The app is read-only and never sends data off your PC.
 
 ### Use
-Double-click **`open_v4.bat`**: opens instantly with the last data and refreshes in the background. `python build.py --full` re-pulls everything. Schedule `python build.py` in Task Scheduler for automatic updates.
+Double-click Trade Replay: it opens instantly with your last data and refreshes in the background. Accounts, full refresh, daily auto-update and timezone live under ⚙ → Accounts. Data is stored in `%LOCALAPPDATA%\TradeReplay`.
+Developers: `pip install -r requirements.txt`, `python app.py`; build the exe with `make_exe.bat`.
 
 ### Brokers
 Any MT5 broker works (deposits/withdrawals come from MT5 balance deals). **XM** accounts get extras automatically (detected from the server name): deposit/withdrawal channels, withdrawal-order planning, bonus and negative-balance-reset handling, and importing archived accounts from XM Tax Report HTML files (`python import_taxreport.py <folder>`). Broker-specific symbol names (GOLD#, XAUUSDm, US500Cash#) are merged into one asset.

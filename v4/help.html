@@ -1,0 +1,65 @@
+<!doctype html><html lang="th"><head><meta charset="utf-8"><script>(function(){var t='auto';try{t=localStorage.getItem('v4-theme')||'auto'}catch(e){}var r=document.documentElement,mq=matchMedia('(prefers-color-scheme: dark)');function ap(){r.classList.toggle('dk',t==='dark'||(t!=='light'&&mq.matches))}ap();mq.addEventListener&&mq.addEventListener('change',ap)})();</script>
+<link rel="icon" type="image/png" href="icon.png"><meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover"><title>วิธีใช้ — Trade Replay</title>
+<link rel="stylesheet" href="style.css">
+<style>
+.wrap{max-width:760px;margin:0 auto;padding:0 20px 80px}
+.top{display:flex;align-items:center;justify-content:space-between;height:56px}.top a{color:var(--acc);text-decoration:none;font-size:15px}
+h1{font-size:44px;letter-spacing:-.035em;margin:28px 0 8px}h2{font-size:24px;letter-spacing:-.02em;margin:36px 0 10px}
+p,li{font-size:16.5px;line-height:1.7}.m{color:var(--mute)}
+.card{background:#fff;border-radius:20px;padding:20px 24px;margin:12px 0}
+dl{margin:0}dt{font-weight:600;font-size:16px;margin-top:14px}dd{margin:2px 0 0;color:var(--mute);font-size:15px;line-height:1.6}
+dt:first-child{margin-top:0}
+html.dk .card{background:#1c1c1e}
+@media(max-width:640px){h1{font-size:34px}}
+</style><link rel="stylesheet" href="dark.css"></head><body><div class="wrap">
+<div class="top"><span style="font-weight:600;display:flex;align-items:center;gap:8px"><img src="icon.png" alt="" style="width:24px;height:24px;border-radius:6px">Trade Replay</span><a href="index.html">กลับหน้าสรุป ›</a></div>
+<h1>วิธีใช้</h1><p class="m">Trade Replay อ่านประวัติเทรดจากโปรแกรม MetaTrader 5 ในคอมคุณ แล้วสรุปให้เห็นว่าเทรดดีตรงไหน รั่วตรงไหน ข้อมูลอยู่ในเครื่องคุณเท่านั้น</p>
+
+<h2>เปิดครั้งแรก</h2>
+<div class="card"><dl>
+<dt>Windows ขึ้นจอฟ้า "Windows protected your PC"</dt><dd>เป็นเพราะโปรแกรมยังไม่ได้ซื้อใบรับรองผู้พัฒนา ไม่ใช่ไวรัส · กด <b>More info</b> แล้วกด <b>Run anyway</b> (ขึ้นแค่ครั้งแรก)</dd>
+<dt>โปรแกรมกันไวรัสบล็อก/ลบไฟล์</dt><dd>โปรแกรมที่ทำด้วย Python มักโดนเข้าใจผิด · ดาวน์โหลดจากหน้า GitHub ของ Trade Replay เท่านั้น แล้วกด Allow / Restore ในโปรแกรมกันไวรัส</dd>
+<dt>รองรับโบรกไหนบ้าง</dt><dd><b>ตอนนี้รองรับเต็มที่เฉพาะ XM</b> · โบรกอื่นที่ใช้ MT5 ดึงไม้และสถิติได้ แต่ยอดฝาก/ถอน/โบนัสอาจแยกไม่ถูก ทำให้ "กำไรจริง" เพี้ยนได้</dd>
+<dt>บัญชีหลายสกุลเงิน</dt><dd>แต่ละบัญชีแสดงตามสกุลของตัวเอง (USD, USC, THB ฯลฯ) · "ทุกบัญชีรวมกัน" รวมเฉพาะบัญชีสกุลหลัก ไม่เอาคนละสกุลมาบวกกัน</dd>
+</dl></div>
+
+<h2>ใช้ทุกวันยังไง</h2>
+<div class="card"><ol style="margin:0;padding-left:22px">
+<li>เปิด <b>MetaTrader 5</b> ทิ้งไว้</li>
+<li>ดับเบิลคลิก <b>Trade Replay</b> — เปิดมาจะเห็นข้อมูลรอบก่อนทันที แล้วโปรแกรมดึงข้อมูลใหม่ข้างหลัง เสร็จแล้วหน้าจออัปเดตเอง (มุมบนขึ้นว่า "กำลังดึงข้อมูลใหม่…")</li>
+<li>เลือก<b>บัญชี</b> <b>สินค้า</b> และ<b>ช่วงเวลา</b> ได้ที่แถบเมนูและแถบด้านบน (1 / 3 / 6 / 12 เดือน, กด ‹ › ย้อนดูช่วงก่อนหน้า หรือ "เลือกวันที่" เอง)</li>
+<li>เพิ่ม/ลบบัญชี หรือตั้งให้อัปเดตเองทุกวัน: ไอคอนเฟืองที่แถบเมนู → <b>บัญชี · ดึงข้อมูลใหม่</b></li>
+</ol></div>
+
+<h2>แต่ละหน้า</h2>
+<div class="card"><dl>
+<dt>สรุป</dt><dd>กำไรจริง (คิดจากเงินในพอร์ต หักเงินฝาก/ถอนแล้ว) · กราฟกำไรสะสม · ปฏิทินกำไรรายวัน (กดวันไหนก็ได้ ดูว่าวันนั้นมีไม้อะไร) · กำไรรายเดือน</dd>
+<dt>ไม้ทั้งหมด</dt><dd>ทุกไม้เป็นกล่องบนกราฟราคา จุดเข้าถึงจุดออก เขียว = กำไร แดง = ขาดทุน · กดไม้ในลิสต์ กราฟจะเลื่อนไปที่ไม้นั้น · ปุ่ม ↑ ↓ บนคีย์บอร์ดเลื่อนทีละไม้</dd>
+<dt>สถิติ</dt><dd>ตัวเลขครบแบบรายงานของ MT5 · <b>กดแถวไหนก็ได้</b> จะเห็นว่าตัวเลขนั้นมาจากไม้ไหนบ้าง</dd>
+<dt>วินัย</dt><dd>ตั้งกฎของตัวเองในหน้าตั้งค่า แล้วดูว่าไม้ที่ทำผิดกฎทำให้เสียเงินไปเท่าไหร่</dd>
+</dl></div>
+
+<h2>ตัวเลขที่ควรรู้</h2>
+<div class="card"><dl>
+<dt>วินเรท</dt><dd>ไม้ชนะกี่ % ของทั้งหมด — สูงอย่างเดียวไม่พอ ต้องดูคู่กับ RR</dd>
+<dt>RR เฉลี่ย</dt><dd>ไม้ชนะได้เฉลี่ยเท่าไหร่ เทียบไม้แพ้เสียเฉลี่ยเท่าไหร่ · 2 = ชนะทีได้ 2 เท่าของแพ้ที</dd>
+<dt>Profit Factor (PF)</dt><dd>กำไรรวม ÷ ขาดทุนรวม · มากกว่า 1 = ได้มากกว่าเสีย · 1.5 ขึ้นไปถือว่าดี</dd>
+<dt>Max DD</dt><dd>เงินในพอร์ตเคยร่วงจากจุดสูงสุดลึกสุดเท่าไหร่ — ยิ่งน้อยยิ่งดี</dd>
+<dt>MFE / MAE</dt><dd>ระหว่างถือไม้ ราคาเคยวิ่งไปทางเรามากสุด (MFE) / สวนทางเรามากสุด (MAE) เท่าไหร่ · ใช้ดูว่าปิดกำไรเร็วไปไหม และตั้ง SL ห่างพอไหม</dd>
+<dt>R</dt><dd>กำไร/ขาดทุน เทียบกับความเสี่ยงที่ตั้งไว้ตอนเปิดไม้ (ระยะ SL) · −1R = เสียตามที่ตั้งใจ · เสียเกิน −1R = ไม่ได้ตัดตาม SL</dd>
+<dt>ซ่อนยอดเงิน</dt><dd>ตั้งค่า → ซ่อนยอดเงิน: ตัวเลขเงินกลายเป็น % ไว้แคปให้คนอื่นดู</dd>
+</dl></div>
+
+<h2>เจอปัญหา</h2>
+<div class="card"><dl>
+<dt>ขึ้นว่า "ต่อ MetaTrader 5 ไม่ได้"</dt><dd>เปิดโปรแกรม MT5 ทิ้งไว้แล้วกด "ลองใหม่" · ใช้ได้กับ MT5 บนคอม Windows เท่านั้น (MT4 และแอปมือถือใช้ไม่ได้)</dd>
+<dt>บางบัญชีถูกข้าม</dt><dd>MT5 ไม่ได้จำรหัสบัญชีนั้น: ใน MT5 กด File → Login to Trade Account เลือกบัญชีนั้น ใส่รหัสแล้ว<b>ติ๊ก Save password</b> จากนั้นกดดึงข้อมูลใหม่</dd>
+<dt>ใช้ EA / บอทเทรดอยู่</dt><dd>มีหลายบัญชี โปรแกรมต้องสลับบัญชีใน MT5 ตอนดึงข้อมูล EA จะหยุดระหว่างนั้น · ตั้งค่า → ปิด "ดึงข้อมูลทุกครั้งที่เปิดโปรแกรม" แล้วกดดึงเองตอนที่ EA ไม่ได้ทำงาน</dd>
+<dt>แจ้งปัญหา</dt><dd>ตั้งค่า → บัญชี · ดึงข้อมูลใหม่ → "แจ้งปัญหา" กดคัดลอก แล้ววางส่งมา (ปิดเลขบัญชีและยอดเงินให้แล้ว)</dd>
+<dt>ลบโปรแกรม</dt><dd>ตั้งค่า → บัญชี · ดึงข้อมูลใหม่ → "ลบโปรแกรมออกจากเครื่อง" ลบให้ครบทั้งข้อมูลและตัวอัปเดตอัตโนมัติ</dd>
+<dt>ไม้เก่ามีไม่ครบ</dt><dd>ดึงได้เท่าที่โบรกเก็บประวัติไว้ในบัญชีนั้น บัญชีที่ปิดไปแล้ว login ไม่ได้ก็ดึงไม่ได้</dd>
+<dt>เวลาไม่ตรง</dt><dd>ตั้งค่า → บัญชี · ดึงข้อมูลใหม่ → "เวลาที่แสดง" เลือกเขตเวลาของคุณ แล้วกดดึงใหม่ทั้งหมด</dd>
+<dt>SL ขึ้นว่า "ไม่รู้"</dt><dd>MT5 ไม่เก็บ SL ที่ลากทีหลัง โปรแกรมจดให้เฉพาะไม้ที่ยังเปิดอยู่ตอนโปรแกรมดึงข้อมูล — ยิ่งเปิดโปรแกรมบ่อย ยิ่งรู้ SL ครบ</dd>
+</dl></div>
+<p class="m" style="font-size:14px">Trade Replay อ่านข้อมูลอย่างเดียว ไม่ส่งคำสั่งซื้อขาย และไม่ส่งข้อมูลพอร์ตออกนอกเครื่อง (ต่อเน็ตแค่ถาม GitHub ว่ามีเวอร์ชันใหม่ไหม)</p>
+</div><script src="win.js"></script></body></html>

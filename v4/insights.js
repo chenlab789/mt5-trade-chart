@@ -8,7 +8,7 @@ const svgBars=(vals,labels,H=180,fmtV=v=>money(v))=>{const W=innerWidth<=640?Mat
  dense=cw<46,iMax=vals.indexOf(Math.max(...vals)),iMin=vals.indexOf(Math.min(...vals)),step=dense?Math.ceil(46/cw):1; // แท่งเยอะ: ป้ายตัวเลขเฉพาะสูงสุด/ต่ำสุด ป้ายแกนเว้นระยะ
  return `<svg viewBox="0 0 ${W} ${H}" style="width:100%;height:${H}px;display:block;overflow:visible" class="num"><line x1="0" x2="${W}" y1="${z}" y2="${z}" stroke="#d2d2d7"/>${vals.map((v,i)=>{const x=i*cw+(cw-bw)/2,y=Math.min(Y(v),z),h=Math.max(2,Math.abs(Y(v)-z)),lab=!dense||i===iMax||i===iMin;
   return `<rect x="${x}" y="${y}" width="${bw}" height="${h}" rx="${Math.min(6,bw/3)}" fill="${v>=0?'#34c759':'#ff3b30'}"/>${lab?`<text x="${x+bw/2}" y="${v>=0?y-6:y+h+14}" text-anchor="middle" font-size="12" font-weight="600" fill="${v>=0?'#248a3d':'#e30000'}">${fmtV(v)}</text>`:''}${i%step?'':`<text x="${x+bw/2}" y="${H-4}" text-anchor="middle" font-size="12" fill="#86868b">${labels[i]}</text>`}`}).join('')}</svg>`};
-const short=v=>{if(SET.hide)return money(v);const a=Math.abs(v);return (v<0?'−':v>0?'+':'')+'$'+(a>=1000?fmt(a/1000,1)+'k':fmt(a,0))};
+const short=v=>{if(SET.hide)return money(v);const a=Math.abs(v);return (v<0?'−':v>0?'+':'')+CS+(a>=1000?fmt(a/1000,1)+'k':fmt(a,0))};
 
 // ---------- 1) ไม้ต่อวัน เทียบกำไร (นับตามวันที่เปิดไม้) ----------
 if(el('perday')){const D=new Map();T.forEach(t=>{const k=dkey(t.t0),o=D.get(k)||{n:0,p:0};o.n++;o.p+=t.profit;D.set(k,o)});

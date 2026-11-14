@@ -1,0 +1,21 @@
+# Trade Replay live sync: ดึงพอร์ตรบจาก MetaApi ทุก 15 นาที -> KV (หน้าเว็บอ่านผ่าน /api/live)
+# deploy: cd cloud/sync && npx wrangler deploy
+# secrets: npx wrangler secret put METAAPI_TOKEN  /  npx wrangler secret put SYNC_KEY (ไว้กดรันเองทดสอบ)
+name = "trade-replay-sync"
+main = "worker.js"
+compatibility_date = "2026-10-01"
+workers_dev = true
+
+[triggers]
+crons = []  # พักไว้: MetaApi ไม่มีแผนฟรี (~$9/เดือน ถ้าเปิดค้าง) · เปิดใหม่ = ใส่ "*/15 * * * *"
+
+[[kv_namespaces]]
+binding = "LIVE"
+id = "<KV namespace id>"
+
+[vars]
+LOGIN = ""            # เลขบัญชี MT5 ที่ดึงสด (พอร์ตรบ)
+TZ = "7"
+BROKER = "xm"
+MA_ACCOUNT = ""       # MetaApi account id (หน้า app.metaapi.cloud/accounts)
+MA_REGION = "new-york" # region ของบัญชีใน MetaApi

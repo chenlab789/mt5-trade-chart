@@ -1,32 +1,51 @@
 // ===== Trade Replay v4 — ข้อมูลจาก ../data.js ที่ build.py สร้าง =====
+// ข้อมูลสด LIVED (/api/live จาก Worker ที่ดึง MetaApi ทุก 15 นาที) รวมเข้ากับ data.js: ไม้ที่ data.js ยังไม่มี + ไม้ที่เปิดอยู่ตอนนี้ + เงินเข้าออกใหม่ + แท่งเทียนล่าสุด
+// ไม้ที่มีทั้งสองที่ ใช้ของ data.js (มี SL จาก log/MFE ครบกว่า) · ไม่มี LIVE (เปิดในเครื่อง/ยังไม่ตั้ง) = ใช้ data.js อย่างเดียว
+const LIVEAT=(()=>{if(typeof LIVED==='undefined'||!LIVED||!LIVED.acct||LIVED.at<=BUILT)return null;const A=LIVED.acct,has=new Set(RAW_TRADES.filter(t=>t.acct===A&&!t.open).map(t=>t.id));
+ for(let i=RAW_TRADES.length-1;i>=0;i--)if(RAW_TRADES[i].acct===A&&RAW_TRADES[i].open)RAW_TRADES.splice(i,1);
+ LIVED.trades.forEach(t=>{if(t.open||!has.has(t.id))RAW_TRADES.push(t)});
+ const add=(dst,src)=>{const k=c=>c.t+'|'+c.amt,seen=new Set(dst.filter(c=>c.acct===A).map(k));src.forEach(c=>{if(!seen.has(k(c)))dst.push(c)})};
+ add(RAW_CASH,LIVED.cash||[]);if(typeof RAW_OTHER!=='undefined')add(RAW_OTHER,LIVED.other||[]);
+ const a=ACCTS.find(x=>x.login===A);if(a&&LIVED.info){a.balance=LIVED.info.balance;a.equity=LIVED.info.equity}
+ const BB=BARS.H1?{[META.primary||'XAUUSD']:BARS}:BARS;
+ for(const [as,B] of Object.entries(LIVED.bars||{})){const dst=BB[as]||(BB[as]={M15:[],H1:[],H4:[],D1:[]});for(const k of ['M15','H1','H4','D1']){const m=new Map((dst[k]||[]).map(x=>[x[0],x]));(B[k]||[]).forEach(x=>m.set(x[0],x));dst[k]=[...m.values()].sort((x,y)=>x[0]-y[0])}}
+ return LIVED.at})();
 // แท่งเทียนต่อสินค้า {asset:{M15,H1,H4,D1}} (data.js รุ่นเก่า = สินค้าเดียว {M15,H1,..} -> ห่อเป็นของสินค้าหลัก)
 const BA=BARS.H1?{[META.primary||'XAUUSD']:BARS}:BARS,NOB={M15:[],H1:[],H4:[],D1:[]},barsOf=a=>BA[a]||NOB;
+if(typeof BARS_M15!=='undefined')for(const a in BARS_M15)if(BA[a])BA[a].M15=BARS_M15[a]; // แท่ง 15 นาทีแยกไฟล์ โหลดเฉพาะหน้าไม้ทั้งหมด
 // ชื่อสินค้า: ชื่อกลางจาก build.py (GOLD#/GOLD24-7# = XAUUSD) · ตัวที่ไม่รู้จัก = ใช้รหัสตรงๆ
 const ASSETN={XAUUSD:'ทอง',XAGUSD:'เงิน',BTCUSD:'Bitcoin',ETHUSD:'Ethereum',US500:'S&P 500',US30:'Dow Jones',US100:'Nasdaq 100',USTEC:'Nasdaq 100',OIL:'น้ำมัน',USOIL:'น้ำมัน',UKOIL:'น้ำมันเบรนท์',GER40:'DAX'};
 const assetOf=t=>t.asset||(/GOLD|XAU/i.test(t.sym||'')?'XAUUSD':String(t.sym||'?').replace(/(Cash)?[#.\-_].*$/i,'').toUpperCase()),aName=a=>ASSETN[a]?`${ASSETN[a]} <span class="m">${a}</span>`:a,aTxt=a=>ASSETN[a]||a;
 RAW_TRADES.forEach(t=>t.asset=assetOf(t));
 const ls=(k,d)=>{try{return localStorage.getItem(k)??d}catch(e){return d}},lset=(k,v)=>{try{localStorage.setItem(k,v)}catch(e){}};
 // ----- ตั้งค่า (จำใน localStorage) -----
-const SET_DEF={maxLot:META.maxLot||0.01,maxOpen:5,slDay:2,revMin:30,rules:{rev:true,add:false,lot:true,nosl:true},hide:false,vaultPct:24,battle:null,vault:null};
+const SET_DEF={maxLot:META.maxLot||0.01,maxOpen:5,slDay:2,revMin:30,rules:{rev:true,add:false,lot:true,nosl:true},hide:false,vaultPct:+(META.vaultPct||0),battle:null,vault:null}; // vaultPct 0 = ไม่ใช้กฎโยกกำไร (ค่าเริ่มจาก config "vault_pct" · แก้ในหน้าตั้งค่า)
 const SET=(()=>{try{const s=JSON.parse(ls('v4-set','{}'));return {...SET_DEF,...s,rules:{...SET_DEF.rules,...(s.rules||{})}}}catch(e){return structuredClone(SET_DEF)}})();
 const saveSet=()=>lset('v4-set',JSON.stringify(SET));
 // ----- บัญชี + ช่วงเวลา -----
-const LIVE=ACCTS.find(a=>a.equity>0&&!a.cash_only)||ACCTS.filter(a=>!a.cash_only).at(-1)||ACCTS.at(-1); // พอร์ตรบ = บัญชีที่มีเงิน+มีไม้ (ไม่ใช่ vault)
+const LIVE=ACCTS.find(a=>a.equity>0&&!a.cash_only&&RAW_TRADES.some(t=>t.acct===a.login))||ACCTS.filter(a=>!a.cash_only&&RAW_TRADES.some(t=>t.acct===a.login)).at(-1)||ACCTS.find(a=>a.equity>0&&!a.cash_only)||ACCTS.filter(a=>!a.cash_only).at(-1)||ACCTS.at(-1); // พอร์ตรบ = บัญชีที่มีเงิน+มีไม้ (ไม่ใช่ vault)
 // ค่าเริ่มต้นหาเองจากข้อมูล (ไม่ฝังเลขบัญชีในโค้ด): พอร์ตรบ = บัญชีที่มีเงินอยู่ · vault = ปลายทางที่พอร์ตรบโอนออกไปบ่อยสุด
 if(!SET.battle)SET.battle=LIVE.login;
 if(!SET.vault){const c={};RAW_CASH.filter(x=>x.acct===SET.battle&&x.amt<0).forEach(x=>{const m=/transfer to\s*(\d+)/i.exec(x.note||'');if(m)c[m[1]]=(c[m[1]]||0)+1});const top=Object.entries(c).sort((a,b)=>b[1]-a[1])[0];SET.vault=top?+top[0]:0}
 let SEL=ls('v4-acct',String(LIVE.login));if(SEL!=='all'&&!ACCTS.some(a=>String(a.login)===SEL))SEL=String(LIVE.login);
 // ช่วงสำเร็จรูป = นับเป็นเดือนปฏิทิน: 1 เดือน = วันที่ 1 ถึงวันนี้ · 3 เดือน = 2 เดือนก่อนเต็มเดือน + เดือนนี้ถึงวันนี้ ฯลฯ
 // ‹ › เลื่อนย้อนทีละช่วง (v4-off = ย้อนกี่เดือน) ช่วงย้อนหลัง = วันที่ 1 ถึงสิ้นเดือน
+const PSHORT={m1:'1M',m3:'3M',m6:'6M',m12:'1Y',all:'ทั้งหมด'}; // มือถือ: ป้ายสั้น ให้ครบในแถวเดียว
 const PERS=[['m1','1 เดือน',1],['m3','3 เดือน',3],['m6','6 เดือน',6],['m12','12 เดือน',12],['all','ทั้งหมด',0]];
 let PER=ls('v4-per','all');PER={d30:'m1',d90:'m3',d365:'m12'}[PER]||PER;const OFF=Math.max(0,+ls('v4-off','0')||0);const CF=ls('v4-from',''),CT=ls('v4-to','');if(PER==='custom'?!(CF&&CT):!PERS.some(p=>p[0]===PER))PER='all';
 const dStart=k=>Date.parse(k+'T00:00:00Z')/1000; // วันที่ YYYY-MM-DD -> วินาที (สเกลเวลาเครื่องเดียวกับไม้)
 const ASSETS=[...new Set(RAW_TRADES.map(t=>t.asset))].sort((a,b)=>RAW_TRADES.filter(t=>t.asset===b).length-RAW_TRADES.filter(t=>t.asset===a).length);
 let SYM=ls('v4-sym','all');if(SYM!=='all'&&!ASSETS.includes(SYM))SYM='all';
 const PRIMARY=SYM!=='all'?SYM:(META.primary&&BA[META.primary]?META.primary:ASSETS.find(a=>BA[a])||ASSETS[0]);
-const inSel=x=>SEL==='all'||String(x.acct)===SEL,inSelT=t=>inSel(t)&&(SYM==='all'||t.asset===SYM),ACC=SEL==='all'?null:+SEL,MAXLOT=SET.maxLot,TZ=+(META.tz??7);
+// สกุลเงิน: แต่ละบัญชีใช้สกุลของตัวเอง · "ทุกบัญชี" รวมเฉพาะบัญชีสกุลหลัก (สกุลที่มีไม้เยอะสุด) ไม่เอาคนละสกุลมาบวกกัน
+const CURA=Object.fromEntries(ACCTS.map(a=>[a.login,(a.currency||'USD').toUpperCase()]));
+const MAINCUR=(()=>{const c={};ACCTS.forEach(a=>{c[CURA[a.login]]=(c[CURA[a.login]]||0)+1+RAW_TRADES.filter(t=>t.acct===a.login).length});return Object.entries(c).sort((a,b)=>b[1]-a[1])[0]?.[0]||'USD'})();
+const CURSYM={USD:'$',USC:'¢',USX:'¢',EUR:'€',EUC:'€¢',GBP:'£',JPY:'¥',THB:'฿',AUD:'A$',CAD:'C$',NZD:'NZ$',SGD:'S$',CHF:'CHF ',HKD:'HK$',INR:'₹',IDR:'Rp',MYR:'RM',VND:'₫',PHP:'₱',CNY:'¥',CNH:'¥',ZAR:'R',BTC:'₿'};
+const csym=c=>CURSYM[c]??(c+' '),OTHERCUR=ACCTS.filter(a=>CURA[a.login]!==MAINCUR);
+const inSel=x=>SEL==='all'?(CURA[x.acct]??MAINCUR)===MAINCUR:String(x.acct)===SEL,inSelT=t=>inSel(t)&&(SYM==='all'||t.asset===SYM),ACC=SEL==='all'?null:+SEL,MAXLOT=SET.maxLot,TZ=+(META.tz??7);
 const ANAME=Object.fromEntries(ACCTS.map(a=>[a.login,a.name||('#'+a.login)])),SELNAME=SEL==='all'?'ทุกบัญชี':ANAME[ACC];
-const NOWT=Math.max(...RAW_TRADES.map(t=>t.t1||t.t0),...Object.values(BA).map(b=>b.H1.length?b.H1.at(-1)[0]:0));
+const CUR=SEL==='all'?MAINCUR:CURA[ACC]||'USD',CS=csym(CUR);
+const NOWT=Math.max(Math.floor(Date.now()/1000)+(+(META.tz??7))*3600-86400,...RAW_TRADES.map(t=>t.t1||t.t0),...Object.values(BA).map(b=>b.H1.length?b.H1.at(-1)[0]:0)); // ไม่มีไม้/แท่ง = ใช้เวลาตอนนี้
 const TALL=RAW_TRADES.filter(t=>!t.open&&inSelT(t)).sort((a,b)=>a.t1-b.t1);
 // ช่วงเวลา: ปุ่มสำเร็จรูปนับย้อนจากข้อมูลล่าสุด · เลือกวันที่เอง = ตั้งแต่ 00:00 วันแรก ถึง 24:00 วันสุดท้าย
 const NOWD=new Date((Math.floor(Date.now()/1000)+TZ*3600)*1000),NOWY=NOWD.getUTCFullYear(),NOWM=NOWD.getUTCMonth(),mS=(y,m)=>Date.UTC(y,m,1)/1000;
@@ -57,11 +76,11 @@ const dmy=t=>{const d=D(t);return d.getUTCDate()+'/'+(d.getUTCMonth()+1)},mY=t=>
 const dkey=t=>D(t).toISOString().slice(0,10),TODAY=dkey(Math.floor(Date.now()/1000)+TZ*3600);
 const rangeTxt=r=>{const a=D(r.a),b=D(r.b-1),y=a.getUTCFullYear()!==b.getUTCFullYear();return `${a.getUTCDate()}/${a.getUTCMonth()+1}${y?'/'+a.getUTCFullYear():''} – ${b.getUTCDate()}/${b.getUTCMonth()+1}/${b.getUTCFullYear()}`};
 const PERNAME=PER==='custom'?'ช่วงที่เลือก':PERS.find(p=>p[0]===PER)[1],RANGETXT=rangeTxt(RANGE);
-const fmt=(n,d=2)=>n.toLocaleString('en-US',{minimumFractionDigits:d,maximumFractionDigits:d});
+const NF={},fmt=(n,d=2)=>(NF[d]||(NF[d]=new Intl.NumberFormat('en-US',{minimumFractionDigits:d,maximumFractionDigits:d}))).format(n);
 const cls=v=>v>0?'w':v<0?'l':'m';
 const dur=s=>{const h=s/3600;return h<1?Math.round(h*60)+' นาที':h<48?h.toFixed(1)+' ชม.':(h/24).toFixed(1)+' วัน'};
 const sum=(a,f)=>a.reduce((s,x)=>s+f(x),0),avg=(a,f)=>a.length?sum(a,f)/a.length:0;
-const VAULT=(()=>{const L=RAW_TRADES.filter(t=>!t.open&&t.acct===SET.battle);if(!L.length)return null;const gw=L.filter(t=>t.profit>0).reduce((a,t)=>a+t.profit,0),
+const VAULT=(()=>{if(!(SET.vaultPct>0))return null;const L=RAW_TRADES.filter(t=>!t.open&&t.acct===SET.battle);if(!L.length)return null;const gw=L.filter(t=>t.profit>0).reduce((a,t)=>a+t.profit,0),
  tr=RAW_CASH.filter(c=>c.acct===SET.battle&&c.amt<0&&new RegExp('transfer to\\s*'+SET.vault,'i').test(c.note||'')).sort((a,b)=>a.t-b.t),done=-tr.reduce((a,c)=>a+c.amt,0),target=gw*SET.vaultPct/100;
  const lastT=tr.at(-1),since=L.filter(t=>t.profit>0&&(!lastT||t.t1>lastT.t)).reduce((a,t)=>a+t.profit,0);return {gw,target,done,owe:target-done,tr,lastT,since}})();
 const fmtP=v=>v==null?'–':fmt(v,Math.abs(v)<10?5:Math.abs(v)<100?3:2),PXTXT=()=>{const H=barsOf(PRIMARY).H1;return H.length?`${aTxt(PRIMARY)} ${fmtP(H.at(-1)[4])}`:''};
@@ -75,7 +94,7 @@ const OTHER=(typeof RAW_OTHER!=='undefined'?RAW_OTHER:[]).filter(inSel);
 //  Transfer อื่นๆ = บัญชีเก่าของตัวเองที่แอปไม่ได้ดู · (MW) เข้า = เงินรางวัล XM (build.py ย้ายเป็น kind other)
 const TRK=new Set(ACCTS.map(a=>a.login));
 // โปรไฟล์โบรกต่อบัญชี (build.py ใส่ให้จากชื่อ server) · กฎรหัสหมายเหตุ/ช่องทางเงินใช้เฉพาะ XM · โบรกอื่น = ดูบวก/ลบ + transfer
-const BRK=Object.fromEntries(ACCTS.map(a=>[a.login,a.broker||'generic'])),isXM=c=>BRK[c.acct]==='xm',HASXM=ACCTS.some(a=>a.broker==='xm'&&(SEL==='all'||String(a.login)===SEL));
+const BRK=Object.fromEntries(ACCTS.map(a=>[a.login,a.broker||'generic'])),isXM=c=>BRK[c.acct]==='xm',HASXM=ACCTS.some(a=>a.broker==='xm'&&inSel({acct:a.login}));
 function ckind(c){const n=c.note||'';let m;if(isXM(c)){if(/^C[WN]-ERR/i.test(n))return 'err';if(/^(CD|EXP\d*)-/i.test(n))return 'dep';if(/^CW-/i.test(n))return 'wd';
  if(/\(MW\)/i.test(n))return c.amt>0?'dep':'wd'} // MW = กระเป๋าเงินในหน้าสมาชิก XM: เงินจากกระเป๋ามึงผ่านทางนี้ = ฝาก
  if((m=/transfer\s+(?:to|from)\s*(\d+)/i.exec(n))){const o=+m[1];if(o===+SET.vault)return SEL==='all'&&TRK.has(o)?'int':'vault';if(TRK.has(o))return SEL==='all'?'int':'trk';return 'own'}return c.amt>0?'dep':'wd'}
@@ -91,9 +110,10 @@ const CKN={dep:'ฝากจริง',wd:'ถอนจริง',err:'ถอน
 function flows(C){const o={dep:0,wd:0,vault:0,own:0,trk:0,in:0,out:0,n:0};for(const c of C){const k=ckind(c);if(k==='int'||k==='err')continue;o.n++;
  if(k==='dep')o.dep+=c.amt;else if(k==='wd'||k==='rev')o.wd-=c.amt;else o[k]+=c.amt;
  if(k==='dep')o.in+=c.amt;else if(k==='wd'||k==='rev')o.out-=c.amt;else if(c.amt>0)o.in+=c.amt;else o.out-=c.amt}return o}
-const CASH=RAW_CASH.filter(inSel),FL=flows(CASH),DEP=Math.max(1,FL.in),WD=FL.out,EQ=sum(ACCTS.filter(a=>SEL==='all'||String(a.login)===SEL),a=>a.equity||0);
+const CASH=RAW_CASH.filter(inSel),FL=flows(CASH),DEP=Math.max(1,FL.in),WD=FL.out,EQ=sum(ACCTS.filter(a=>inSel({acct:a.login})),a=>a.equity||0);
 // โหมดซ่อนยอดเงิน: ทุกตัวเลขเงินแสดงเป็น % ของเงินฝากรวม
-const money=(v,sign=true)=>SET.hide?(v<0?'−':sign&&v>0?'+':'')+fmt(Math.abs(v)/PBASE*100,1)+'%':(v<0?'−':sign&&v>0?'+':'')+'$'+fmt(Math.abs(v));
+const money=(v,sign=true)=>SET.hide?(v<0?'−':sign&&v>0?'+':'')+fmt(Math.abs(v)/PBASE*100,1)+'%':(v<0?'−':sign&&v>0?'+':'')+CS+fmt(Math.abs(v));
+const moneyC=(v,cur)=>(v<0?'−':v>0?'+':'')+csym(cur)+fmt(Math.abs(v)); // เมนูบัญชี: แต่ละบัญชีโชว์สกุลของตัวเอง
 function stats(L){const W=L.filter(t=>t.profit>0),Lo=L.filter(t=>t.profit<=0),gw=sum(W,t=>t.profit),gl=-sum(Lo,t=>t.profit);
  let c=0,pk=0,dd=0,sw=0,sl=0,mw=0,ml=0;for(const t of L){c+=t.profit;pk=Math.max(pk,c);dd=Math.min(dd,c-pk);if(t.profit>0){sw++;sl=0;mw=Math.max(mw,sw)}else{sl++;sw=0;ml=Math.max(ml,sl)}}
  const aw=avg(W,t=>t.profit),al=-avg(Lo,t=>t.profit),Wm=W.filter(t=>t.mfe>0),RR=L.filter(t=>t.R!=null);
@@ -144,27 +164,30 @@ const PCASH=(()=>{const all=PER==='all',a0=all?-Infinity:dStart(dkey(RANGE.a)),b
 // ฐานคิด % : ดูทั้งหมด = เงินเข้ารวม · เลือกช่วง = เงินต้นช่วง + เงินเข้าในช่วง (เดิมใช้ยอดฝากตลอดอายุเสมอ ช่วงสั้น % ต่ำเกินจริง)
 const PBASE=PCASH.all?DEP:Math.max(1,PCASH.e0+PCASH.dep),PBLAB=PCASH.all?'ของเงินฝาก':'ของทุนช่วงนี้';
 // ===== nav (ทุกหน้าใช้ร่วมกัน) =====
-const IC={gear:'<svg viewBox="0 0 24 24"><circle cx="12" cy="12" r="3"/><path d="M12 2v3M12 19v3M2 12h3M19 12h3M4.9 4.9l2.1 2.1M17 17l2.1 2.1M4.9 19.1L7 17M17 7l2.1-2.1"/></svg>',
- share:'<svg viewBox="0 0 24 24"><path d="M12 15V3M7 8l5-5 5 5M5 13v7h14v-7"/></svg>',back:'<svg viewBox="0 0 24 24"><path d="M9 14L4 9l5-5M4 9h11a5 5 0 010 10h-3"/></svg>'};
+const IC={gear:'<svg viewBox="0 0 24 24" stroke-linecap="round" stroke-linejoin="round"><path d="M12.22 2h-.44a2 2 0 00-2 2v.18a2 2 0 01-1 1.73l-.43.25a2 2 0 01-2 0l-.15-.08a2 2 0 00-2.73.73l-.22.38a2 2 0 00.73 2.73l.15.1a2 2 0 011 1.72v.51a2 2 0 01-1 1.74l-.15.09a2 2 0 00-.73 2.73l.22.38a2 2 0 002.73.73l.15-.08a2 2 0 012 0l.43.25a2 2 0 011 1.73V20a2 2 0 002 2h.44a2 2 0 002-2v-.18a2 2 0 011-1.73l.43-.25a2 2 0 012 0l.15.08a2 2 0 002.73-.73l.22-.39a2 2 0 00-.73-2.73l-.15-.08a2 2 0 01-1-1.74v-.5a2 2 0 011-1.74l.15-.09a2 2 0 00.73-2.73l-.22-.38a2 2 0 00-2.73-.73l-.15.08a2 2 0 01-2 0l-.43-.25a2 2 0 01-1-1.73V4a2 2 0 00-2-2z"/><circle cx="12" cy="12" r="3"/></svg>',
+ share:'<svg viewBox="0 0 24 24"><path d="M12 15V3M7 8l5-5 5 5M5 13v7h14v-7"/></svg>',
+ side:'<svg viewBox="0 0 24 24" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="4" width="18" height="16" rx="3"/><path d="M9 4v16"/></svg>',
+ wallet:'<svg class="ci" viewBox="0 0 24 24" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="6" width="18" height="14" rx="3"/><path d="M3 10h18M16 15h2"/></svg>',
+ box:'<svg class="ci" viewBox="0 0 24 24" stroke-linecap="round" stroke-linejoin="round"><path d="M12 3l8 4.5v9L12 21l-8-4.5v-9z"/><path d="M4 7.5l8 4.5 8-4.5M12 12v9"/></svg>',back:'<svg viewBox="0 0 24 24"><path d="M9 14L4 9l5-5M4 9h11a5 5 0 010 10h-3"/></svg>'};
 const TABI={"index":'<path d="M4 19V5M4 19h16M8 15V9M12 15V6M16 15v-4"/>',"trades":'<path d="M8 6h12M8 12h12M8 18h12"/><circle cx="4" cy="6" r="1"/><circle cx="4" cy="12" r="1"/><circle cx="4" cy="18" r="1"/>',"stats":'<path d="M12 3a9 9 0 109 9h-9z"/><path d="M15 3.5A9 9 0 0120.5 9H15z"/>',"discipline":'<path d="M12 3l8 3v6c0 4.5-3.4 8-8 9-4.6-1-8-4.5-8-9V6z"/><path d="M8.5 12l2.5 2.5 4.5-5"/>'};
-function nav(page,title,right='',opt={}){const P=[['index','สรุป'],['trades','ไม้ทั้งหมด'],['stats','สถิติ'],['discipline','วินัย']];
- const net=a=>sum(RAW_TRADES.filter(t=>!t.open&&t.acct===a.login),t=>t.profit),live=a=>a&&(a.equity>0||RAW_TRADES.some(t=>t.open&&t.acct===a.login));
- const menu=[...ACCTS].reverse().map(a=>`<div data-a="${a.login}" class="${String(a.login)===SEL?'on':''}"><span><i class="dd${live(a)?' live':''}"></i>${a.name||a.login}<small>#${a.login}</small></span><b class="num ${cls(net(a))}">${money(net(a))}</b></div>`).join('')+
-  `<div data-a="all" class="${SEL==='all'?'on':''}" style="border-top:1px solid var(--sep)"><span><i class="dd" style="background:transparent;border:1.5px solid #86868b"></i>ทุกบัญชีรวมกัน</span><b class="num ${cls(sum(RAW_TRADES.filter(t=>!t.open),t=>t.profit))}">${money(sum(RAW_TRADES.filter(t=>!t.open),t=>t.profit))}</b></div>`;
+function nav(page,title,right='',opt={}){const navC=()=>{const v=ls('v4-nav','');return v==='c'||(v===''&&innerWidth<1400)};document.documentElement.classList.toggle('nc',navC()); /* ไม่เคยกดเอง: จอแคบกว่า 1400 หดให้เอง */const P=[['index','สรุป'],['trades','ไม้ทั้งหมด'],['stats','สถิติ'],['discipline','วินัย']];
+ const net=a=>sum(RAW_TRADES.filter(t=>!t.open&&t.acct===a.login),t=>t.profit),allNet=sum(RAW_TRADES.filter(t=>!t.open&&(CURA[t.acct]??MAINCUR)===MAINCUR),t=>t.profit),live=a=>a&&(a.equity>0||RAW_TRADES.some(t=>t.open&&t.acct===a.login));
+ const menu=[...ACCTS].reverse().map(a=>`<div data-a="${a.login}" class="${String(a.login)===SEL?'on':''}"><span><i class="dd${live(a)?' live':''}"></i>${a.name||a.login}<small>#${a.login}</small></span><b class="num ${cls(net(a))}">${SET.hide?money(net(a)):moneyC(net(a),CURA[a.login])}</b></div>`).join('')+
+  `<div data-a="all" class="${SEL==='all'?'on':''}" style="border-top:1px solid var(--sep)"><span><i class="dd" style="background:transparent;border:1.5px solid #86868b"></i>ทุกบัญชีรวมกัน${OTHERCUR.length?`<small>${MAINCUR}</small>`:''}</span><b class="num ${cls(allNet)}">${SET.hide?money(allNet):moneyC(allNet,MAINCUR)}</b></div>`;
  const sn=x=>sum(RAW_TRADES.filter(t=>!t.open&&inSel(t)&&(x==='all'||t.asset===x)),t=>t.profit),sc=x=>RAW_TRADES.filter(t=>!t.open&&inSel(t)&&(x==='all'||t.asset===x)).length;
  const smenu=ASSETS.filter(x=>sc(x)).map(x=>`<div data-s="${x}" class="${x===SYM?'on':''}"><span>${aTxt(x)}<small>${x} · ${sc(x)} ไม้</small></span><b class="num ${cls(sn(x))}">${money(sn(x))}</b></div>`).join('')+
   `<div data-s="all" class="${SYM==='all'?'on':''}" style="border-top:1px solid var(--sep)"><span>ทุกสินค้ารวมกัน<small>${sc('all')} ไม้</small></span><b class="num ${cls(sn('all'))}">${money(sn('all'))}</b></div>`;
- const symBtn=ASSETS.length>1?`<div style="position:relative"><span class="acct" id="syb">${SYM==='all'?'ทุกสินค้า':aTxt(SYM)} <svg viewBox="0 0 24 24" style="width:11px;height:11px;stroke:#424245;fill:none;stroke-width:2.6"><path d="M6 9l6 6 6-6"/></svg></span><div class="amenu" id="sm">${smenu}</div></div>`:'';
+ const symBtn=ASSETS.length>1?`<div style="position:relative"><span class="acct" id="syb" title="สินค้า">${IC.box}<span class="t">${SYM==='all'?'ทุกสินค้า':aTxt(SYM)}</span> <svg viewBox="0 0 24 24" style="width:11px;height:11px;stroke:#424245;fill:none;stroke-width:2.6"><path d="M6 9l6 6 6-6"/></svg></span><div class="amenu" id="sm">${smenu}</div></div>`:'';
  const minD=TALL.length?dkey(TALL[0].t0):TODAY;
  const STEP=PER[0]==='m',canOld=STEP&&TALL.length&&RANGE.a>TALL[0].t1;
- const pills=opt.per===false?'':`<span class="rng num${STEP?' st':''}">${STEP?`<i id="pold" class="${canOld?'':'dis'}" title="ช่วงก่อนหน้า">‹</i>`:''}<span id="rng">${RANGETXT}</span>${STEP?`<i id="pnew" class="${OFF?'':'dis'}" title="ช่วงถัดไป">›</i>`:''}</span><div class="pills" id="per">${PERS.map(([k,l])=>`<b data-p="${k}" class="${k===PER?'on':''}" title="${rangeTxt(pRange(k))}">${l}</b>`).join('')}<b data-p="custom" class="${PER==='custom'?'on':''}">เลือกวันที่</b></div>`+
+ const pills=opt.per===false?'':`<span class="rng num${STEP?' st':''}">${STEP?`<i id="pold" class="${canOld?'':'dis'}" title="ช่วงก่อนหน้า">‹</i>`:''}<span id="rng">${RANGETXT}</span>${STEP?`<i id="pnew" class="${OFF?'':'dis'}" title="ช่วงถัดไป">›</i>`:''}</span><div class="pills" id="per">${PERS.map(([k,l])=>`<b data-p="${k}" class="${k===PER?'on':''}" title="${rangeTxt(pRange(k))}"><span class="pl">${l}</span><span class="ps">${PSHORT[k]}</span></b>`).join('')}<b data-p="custom" class="pc${PER==='custom'?' on':''}" title="เลือกวันที่"><span class="pl">เลือกวันที่</span><svg class="ps" viewBox="0 0 24 24"><rect x="3.5" y="5" width="17" height="15" rx="3"/><path d="M3.5 10h17M8 3v4M16 3v4"/></svg></b></div>`+
   `<div class="dpop" id="dpop"></div>`;
- document.body.insertAdjacentHTML('afterbegin',`<nav class="gn"><div class="in"><a class="logo" href="index.html"><i><svg viewBox="0 0 24 24"><path d="M4 19V5M4 19h16M8 15V9M12 15V6M16 15v-4"/></svg></i>Trade Replay<span class="pv">v4</span></a>
- <div class="links">${P.map(([f,n])=>`<a href="${f}.html" class="${f===page?'on':''}">${n}</a>`).join('')}</div><div class="sp"></div>
- <div class="ic"><div style="position:relative"><span class="acct" id="acb"><span class="d"${SEL!=='all'&&!live(ACCTS.find(a=>String(a.login)===SEL))?' style="background:#c7c7cc;animation:none"':''}></span>${SELNAME} <svg viewBox="0 0 24 24" style="width:11px;height:11px;stroke:#424245;fill:none;stroke-width:2.6"><path d="M6 9l6 6 6-6"/></svg></span><div class="amenu" id="am">${menu}</div></div>${symBtn}
+ document.body.insertAdjacentHTML('afterbegin',`<nav class="gn"><div class="in"><div class="lg"><a class="logo" href="index.html"><img src="icon.png" alt="">Trade Replay</a><span class="nvt" id="nvt" title="ย่อ/ขยายแถบเมนู">${IC.side}</span></div>
+ <div class="links">${P.map(([f,n])=>`<a href="${f}.html" class="${f===page?'on':''}" title="${n}"><svg viewBox="0 0 24 24">${TABI[f]}</svg>${n}</a>`).join('')}</div><div class="sp"></div>
+ <div class="ic"><div style="position:relative"><span class="acct" id="acb" title="บัญชี"><span class="d"${SEL!=='all'&&!live(ACCTS.find(a=>String(a.login)===SEL))?' style="background:#c7c7cc;animation:none"':''}></span>${IC.wallet}<span class="t">${SELNAME}</span> <svg viewBox="0 0 24 24" style="width:11px;height:11px;stroke:#424245;fill:none;stroke-width:2.6"><path d="M6 9l6 6 6-6"/></svg></span><div class="amenu" id="am">${menu}</div></div>${symBtn}
  <span class="m num" style="font-size:12px" id="sync">${PXTXT()}</span>${SET.hide?'<span class="pv" title="ซ่อนยอดเงินอยู่ · ปิดได้ในตั้งค่า">ซ่อน $</span>':''}
  <span class="icb" id="shareBtn" title="Export รูป">${IC.share}</span><span class="icb" id="setBtn" title="ตั้งค่า">${IC.gear}</span></div></div></nav>
- <div class="ln"><div class="in"><h2>${title}</h2><span class="m" style="font-size:13px">${SELNAME}${SYM!=='all'?' · '+aTxt(SYM):''} · อัปเดต ${+BUILT.slice(8,10)}/${+BUILT.slice(5,7)} ${BUILT.slice(11,16)}</span><div class="sp"></div>${pills}${right}</div></div>`);
+ <div class="ln"><div class="in"><h2>${title}</h2><span class="m" style="font-size:13px">${SELNAME}${SYM!=='all'?' · '+aTxt(SYM):''} · อัปเดต ${(()=>{const u=LIVEAT||BUILT;return `${+u.slice(8,10)}/${+u.slice(5,7)} ${u.slice(11,16)}`})()}${LIVEAT?' <span class="pv" title="ข้อมูลสดจาก MetaApi ทุก 15 นาที">สด</span>':''}</span><div class="sp"></div>${pills}${right}</div></div>`);
  document.body.insertAdjacentHTML('beforeend',`<nav class="tabbar">${P.map(([f,n])=>`<a href="${f}.html" class="${f===page?'on':''}"><svg viewBox="0 0 24 24">${TABI[f]}</svg>${n}</a>`).join('')}</nav>`);
  $('#acb').onclick=e=>{e.stopPropagation();$('#sm')&&$('#sm').classList.remove('on');$('#am').classList.toggle('on')};document.addEventListener('click',()=>{$('#am').classList.remove('on');$('#sm')&&$('#sm').classList.remove('on')});
  if($('#syb')){$('#syb').onclick=e=>{e.stopPropagation();$('#am').classList.remove('on');$('#sm').classList.toggle('on')};$$('#sm div').forEach(d=>d.onclick=()=>{lset('v4-sym',d.dataset.s);location.hash='';location.reload()})}
@@ -173,11 +196,18 @@ function nav(page,title,right='',opt={}){const P=[['index','สรุป'],['tra
   const stp=d=>{lset('v4-off',String(Math.max(0,OFF+d)));location.hash='';location.reload()};if($('#pold'))$('#pold').onclick=()=>{if(canOld)stp(+(PERS.find(p=>p[0]===PER)[2]))};if($('#pnew'))$('#pnew').onclick=()=>{if(OFF)stp(-(PERS.find(p=>p[0]===PER)[2]))};
   $('#per').onmouseover=e=>{const b=e.target.closest('b');if(b&&b.dataset.p!=='custom')$('#rng').textContent=b.title};$('#per').onmouseleave=()=>$('#rng').textContent=RANGETXT;
   $('#dpop').onclick=e=>e.stopPropagation();document.addEventListener('click',()=>$('#dpop').classList.remove('on'));datePicker(minD)}
+ $('#nvt').onclick=e=>{e.preventDefault();const c=!document.documentElement.classList.contains('nc');document.documentElement.classList.toggle('nc',c);lset('v4-nav',c?'c':'e')};
+ addEventListener('resize',()=>{if(ls('v4-nav','')==='')document.documentElement.classList.toggle('nc',navC())});
  $('#setBtn').onclick=openSettings;$('#shareBtn').onclick=openShare;
  document.addEventListener('keydown',e=>{if(e.key==='Escape')closeSheet()});
  poll();
- if(!T.length){document.querySelector('body>.in').innerHTML=`<div class="hero"><div class="eyebrow">${SELNAME}</div><div class="h1" style="font-size:56px">${RANGETXT}<br>ไม่มีไม้ที่ปิด</div><p class="lead">ลองเลือกช่วงเวลาให้ยาวขึ้น หรือเปลี่ยนบัญชี/สินค้าที่มุมขวาบน</p></div>`;throw new Error('no trades')}}
+ if(IS_APP&&!sessionStorage.getItem('tr-upd'))fetch('/api/version').then(r=>r.json()).then(v=>{try{sessionStorage.setItem('tr-upd',v.newer?v.latest:'-')}catch(e){}if(v.newer)updBadge(v.latest)}).catch(()=>{});
+ else if(IS_APP&&sessionStorage.getItem('tr-upd')!=='-')updBadge(sessionStorage.getItem('tr-upd'));
+ if(!T.length){const none=!RAW_TRADES.some(t=>!t.open);document.querySelector('body>.in').innerHTML=none?`<div class="hero"><div class="eyebrow">${SELNAME}</div><div class="h1" style="font-size:56px">ยังไม่มีไม้ที่ปิด</div><p class="lead">บัญชีที่ดึงมายังไม่เคยเทรด${IS_APP?' — เพิ่มบัญชีที่คุณเทรดก่อน':''}</p>${IS_APP?'<p style="margin-top:24px"><a class="btn" href="setup.html" style="text-decoration:none;font-size:16px;padding:12px 22px">เพิ่มบัญชี / ดึงข้อมูลใหม่</a></p>':''}</div>`
+  :`<div class="hero"><div class="eyebrow">${SELNAME}</div><div class="h1" style="font-size:56px">${RANGETXT}<br>ไม่มีไม้ที่ปิด</div><p class="lead">ลองเลือกช่วงเวลาให้ยาวขึ้น หรือเปลี่ยนบัญชี/สินค้าที่มุมขวาบน</p></div>`;throw new Error('no trades')}}
 
+// มีเวอร์ชันใหม่ -> ป้ายเล็กในแถบเมนู กดแล้วไปหน้าตั้งค่า (มีปุ่มดาวน์โหลด)
+function updBadge(v){const ic=document.querySelector('.gn .ic');if(!ic||document.querySelector('.upd'))return;ic.insertAdjacentHTML('afterbegin',`<a class="upd" href="setup.html#ver" title="มีเวอร์ชันใหม่ ${v}">มีเวอร์ชันใหม่</a>`)}
 // ===== ตัวเลือกช่วงวันที่ (ปฏิทิน 2 เดือน) =====
 function datePicker(minD){const P=$('#dpop'),TD2=['จ','อ','พ','พฤ','ศ','ส','อา'],has=new Set(TALL.map(t=>dkey(t.t1)));
  const k2d=k=>{const [y,m,d]=k.split('-').map(Number);return {y,m:m-1,d}},key=(y,m,d)=>`${y}-${pad(m+1)}-${pad(d)}`,show=k=>{const o=k2d(k);return `${o.d}/${o.m+1}/${o.y}`};
@@ -187,7 +217,7 @@ function datePicker(minD){const P=$('#dpop'),TD2=['จ','อ','พ','พฤ','�
   let h=`<div class="dpm"><div class="dpt num">${m+1}/${y}</div><div class="dpg">${TD2.map(x=>`<span class="dph">${x}</span>`).join('')}`;
   for(let i=0;i<off;i++)h+='<span></span>';
   for(let d=1;d<=dim;d++){const k=key(y,m,d),dis=k<minD||k>TODAY,lo=end&&end<a?end:a,hi=end&&end<a?a:end,inr=lo&&hi&&k>=lo&&k<=hi,st=k===lo,en=k===hi;
-   h+=`<button class="dpd num${dis?' dis':''}${inr?' in':''}${st?' st':''}${en?' en':''}${k===TODAY?' td':''}" data-k="${k}"${dis?' disabled':''}>${d}${has.has(k)?'<i></i>':''}</button>`}
+   h+=`<button class="dpd num${dis?' dis':''}${inr?' rg':''}${st?' st':''}${en?' en':''}${k===TODAY?' td':''}" data-k="${k}"${dis?' disabled':''}>${d}${has.has(k)?'<i></i>':''}</button>`}
   return h+'</div></div>'};
  function draw(){const ny=vm===11?vy+1:vy,nm=(vm+1)%12,canP=key(vy,vm,1)>minD.slice(0,8)+'01',canN=ONE()?key(ny,nm,1)<=TODAY.slice(0,8)+'01':key(ny,nm,1)<TODAY.slice(0,8)+'01';
   const lo=b&&b<a?b:a,hi=b&&b<a?a:b,nT=lo&&hi?TALL.filter(t=>{const k=dkey(t.t1);return k>=lo&&k<=hi}).length:0;
@@ -197,7 +227,7 @@ function datePicker(minD){const P=$('#dpop'),TD2=['จ','อ','พ','พฤ','�
    <div class="dpf"><div class="num"><b>${lo?show(lo):'เลือกวันเริ่ม'}</b> <span class="m">–</span> <b>${hi?show(hi):(lo?'เลือกวันจบ':'')}</b><div class="m" style="font-size:12.5px">${lo&&hi?`ปิดไม้ ${nT} ไม้ในช่วงนี้`:'กดวันเริ่ม แล้วกดวันจบ · จุด = วันที่มีไม้ปิด'}</div></div>
    <div style="display:flex;gap:8px"><button class="btn ghost" id="dcancel">ยกเลิก</button><button class="btn" id="dok"${lo&&hi?'':' disabled style="opacity:.4;pointer-events:none"'}>ใช้ช่วงนี้</button></div></div>`;
   P.querySelectorAll('.dpd:not(.dis)').forEach(x=>{x.onclick=()=>{const k=x.dataset.k;if(!a||b){a=k;b=null}else{b=k;if(b<a)[a,b]=[b,a]}hov=null;draw()};
-   x.onmouseenter=()=>{if(a&&!b){hov=x.dataset.k;P.querySelectorAll('.dpd').forEach(y=>{const k=y.dataset.k,lo2=hov<a?hov:a,hi2=hov<a?a:hov;y.classList.toggle('in',k>=lo2&&k<=hi2);y.classList.toggle('st',k===lo2);y.classList.toggle('en',k===hi2)})}}});
+   x.onmouseenter=()=>{if(a&&!b){hov=x.dataset.k;P.querySelectorAll('.dpd').forEach(y=>{const k=y.dataset.k,lo2=hov<a?hov:a,hi2=hov<a?a:hov;y.classList.toggle('rg',k>=lo2&&k<=hi2);y.classList.toggle('st',k===lo2);y.classList.toggle('en',k===hi2)})}}});
   $('#dpp').onclick=()=>{if(--vm<0){vm=11;vy--}draw()};$('#dpn').onclick=()=>{if(++vm>11){vm=0;vy++}draw()};
   P.querySelectorAll('.chip').forEach(c=>c.onclick=()=>{const n=new Date(Date.now()+TZ*3600e3),q=+c.dataset.q,y=n.getUTCFullYear(),m=n.getUTCMonth();
    if(q===0){a=key(y,m,1);b=TODAY}else if(q===1){const pm=new Date(Date.UTC(y,m-1,1));a=key(pm.getUTCFullYear(),pm.getUTCMonth(),1);b=new Date(Date.UTC(y,m,0)).toISOString().slice(0,10)}
@@ -207,9 +237,11 @@ function datePicker(minD){const P=$('#dpop'),TD2=['จ','อ','พ','พฤ','�
   $('#dok').onclick=()=>{lset('v4-off','0');lset('v4-from',lo);lset('v4-to',hi);lset('v4-per','custom');location.hash='';location.reload()}}}
 // build.py รันข้างหลังตอนเปิดแอป เสร็จแล้ว reload เอง
 if('serviceWorker' in navigator&&location.protocol==='https:')navigator.serviceWorker.register('sw.js').catch(()=>{}); // เปิดเร็ว + ไม่มีเน็ตก็ดูได้
-function poll(){if(location.protocol!=='file:')return; // บนเว็บไม่ต้อง poll (ข้อมูลอัปเดตตอนอัปโหลดใหม่)
+// IS_APP = เปิดผ่านโปรแกรม Trade Replay (app.py / .exe) -> มีหน้าบัญชี/ดึงข้อมูล และ poll ไว้ให้โปรแกรมรู้ว่ายังเปิดหน้าอยู่
+const IS_APP=location.hostname==='127.0.0.1'&&+location.port>=8787&&+location.port<8797;
+function poll(){if(location.protocol!=='file:'&&!IS_APP)return; // บนเว็บไม่ต้อง poll (ข้อมูลอัปเดตตอนอัปโหลดใหม่)
  const s=document.createElement('script');s.src='../stamp.js?'+Date.now();
- s.onload=()=>{s.remove();const st=window.STAMP||{};if(st.built&&st.built!==BUILT){location.reload();return}
+ s.onload=()=>{s.remove();const st=window.STAMP||{};if(st.built&&st.built!==BUILT&&(!st.sig||!META.sig||st.sig!==META.sig)){location.reload();return}
   const sy=$('#sync');if(sy)sy.innerHTML=st.state==='building'?'กำลังดึงข้อมูลใหม่…':PXTXT();setTimeout(poll,2500)};
  s.onerror=()=>{s.remove();setTimeout(poll,5000)};document.head.appendChild(s)}
 // ===== sheet (ตั้งค่า / Export) =====
@@ -220,9 +252,10 @@ function openSettings(){const n=(k,lab,sub,step,min)=>`<div class="row"><span>${
  const ac=(k,lab,sub)=>`<div class="row"><span>${lab}<i>${sub}</i></span><input class="num acin" data-k="${k}" inputmode="numeric" value="${SET[k]}"></div>`;
  const tg=(k,lab,sub,on)=>`<div class="row"><span>${lab}<i>${sub}</i></span><span class="tg2${on?'':' off'}" data-t="${k}"></span></div>`;
  sheet(`<div class="sh-h"><b>ตั้งค่า</b><span class="sh-x" id="sx">ปิด</span></div>
-  <h4>กฎของมึง</h4><div class="grpw">${n('maxLot','lot สูงสุดต่อไม้','เกินนี้ = ผิดกฎ lot เกิน',0.01,0.01)}${n('maxOpen','ไม้เปิดพร้อมกันสูงสุด','ใช้ในการ์ดวันนี้',1,1)}${n('slDay','โดน SL กี่ไม้แล้วหยุดวันนั้น','ใช้ในการ์ดวันนี้',1,1)}${n('revMin','เปิดใหม่เร็วกว่านี้หลังแพ้ = แก้มือ','หน่วยนาที',5,1)}</div>
+  ${IS_APP?`<h4>ข้อมูลจาก MT5</h4><div class="grpw"><a class="row" href="setup.html" style="color:inherit;text-decoration:none;cursor:pointer"><span>บัญชี · ดึงข้อมูลใหม่ · อัปเดตอัตโนมัติ<i>เพิ่ม/ลบบัญชี MT5 และตั้งเวลาดึงข้อมูลเองทุกวัน</i></span><b style="color:var(--mute2)">›</b></a><a class="row" href="help.html" style="color:inherit;text-decoration:none;cursor:pointer"><span>วิธีใช้<i>อ่านทีละขั้น ตัวเลขแต่ละตัวหมายถึงอะไร</i></span><b style="color:var(--mute2)">›</b></a></div>`:''}
+  <h4>กฎของคุณ</h4><div class="grpw">${n('maxLot','lot สูงสุดต่อไม้','เกินนี้ = ผิดกฎ lot เกิน',0.01,0.01)}${n('maxOpen','ไม้เปิดพร้อมกันสูงสุด','ใช้ในการ์ดวันนี้',1,1)}${n('slDay','โดน SL กี่ไม้แล้วหยุดวันนั้น','ใช้ในการ์ดวันนี้',1,1)}${n('revMin','เปิดใหม่เร็วกว่านี้หลังแพ้ = แก้มือ','หน่วยนาที',5,1)}</div>
   <h4>นับเป็นผิดกฎ</h4><div class="grpw">${Object.keys(FLN).map(f=>tg('r:'+f,FLN[f],FLD[f],SET.rules[f])).join('')}</div>
-  <h4>Vault</h4><div class="grpw">${n('vaultPct','% ของกำไรไม้ชนะที่ต้องโยก','ตามอายุ · แก้ตอนวันเกิด',1,1)}${ac('battle','เลขบัญชีพอร์ตรบ','บัญชีที่ใช้กฎนี้')}${ac('vault','เลขบัญชี vault','นับเงินที่โอนเข้าบัญชีนี้เป็นการโยก')}</div>
+  <h4>โยกกำไรเก็บ (Vault)</h4><div class="grpw">${n('vaultPct','% ของกำไรไม้ชนะที่ต้องโยก','0 = ไม่ใช้ · ทุกครั้งที่ไม้ชนะ ควรโยกกำไรกี่ % ไปเก็บไว้อีกบัญชี',1,0)}${ac('battle','เลขบัญชีพอร์ตรบ','บัญชีที่ใช้กฎนี้')}${ac('vault','เลขบัญชี vault','นับเงินที่โอนเข้าบัญชีนี้เป็นการโยก')}</div>
   <h4>การแสดงผล</h4><div class="grpw"><div class="row"><span>ธีม<i>อัตโนมัติ = ตามโหมดมืด/สว่างของเครื่อง</i></span><span class="seg" id="thm">${[['auto','อัตโนมัติ'],['light','สว่าง'],['dark','มืด']].map(([k,l])=>`<b data-t="${k}" class="${(window.THEME||'auto')===k?'on':''}">${l}</b>`).join('')}</span></div>${tg('hide','ซ่อนยอดเงิน','แสดงเป็น % ของเงินฝากแทน · ไว้แคปให้คนอื่นดู',SET.hide)}</div>
   <div class="sh-f"><button class="btn ghost" id="sreset">ค่าเริ่มต้น</button><button class="btn" id="ssave">บันทึก</button></div>`);
  $('#sx').onclick=closeSheet;
@@ -241,7 +274,7 @@ function openShare(){sheet(`<div class="sh-h"><b>Export รูป</b><span class
  document.fonts.ready.then(draw);$('#sx').onclick=closeSheet;$('#shh').onclick=e=>{hide=!hide;e.target.classList.toggle('off',!hide);draw()};
  $('#shdl').onclick=()=>draw().toBlob(b=>{const a=document.createElement('a');a.href=URL.createObjectURL(b);a.download=`trade-replay-${SELNAME.replace(/\s+/g,'-')}-${PER}-${TODAY}.png`;a.click()})}
 function shareCanvas(hide){const W=1080,H=1350,c=document.createElement('canvas');c.width=W;c.height=H;const g=c.getContext('2d'),S=ALL;
- const F='-apple-system,"SF Pro Display",Inter,"Noto Sans Thai",sans-serif',M=v=>hide?(v<0?'−':v>0?'+':'')+fmt(Math.abs(v)/PBASE*100,1)+'%':(v<0?'−':v>0?'+':'')+'$'+fmt(Math.abs(v));
+ const F='-apple-system,"SF Pro Display",Inter,"Noto Sans Thai",sans-serif',M=v=>hide?(v<0?'−':v>0?'+':'')+fmt(Math.abs(v)/PBASE*100,1)+'%':(v<0?'−':v>0?'+':'')+CS+fmt(Math.abs(v));
  const txt=(s,x,y,size,col,w=600,al='left')=>{g.font=`${w} ${size}px ${F}`;g.fillStyle=col;g.textAlign=al;g.fillText(s,x,y)};
  const rr=(x,y,w,h,r,col)=>{g.fillStyle=col;g.beginPath();g.roundRect(x,y,w,h,r);g.fill()};
  g.fillStyle='#f5f5f7';g.fillRect(0,0,W,H);
@@ -288,7 +321,7 @@ function equity(el,L,o={}){const W=1100,H=o.h||300,p=10,byTime=o.mode==='time',V
  if(o.onClick)el.onclick=e=>o.onClick(L[near(e)-1])}
 // ===== กราฟแท่งรายช่วง (บวกขึ้น ลบลงใต้เส้นศูนย์) + hover =====
 // ป้ายบนแท่งตอนช่องแคบ (มือถือ): ไม่มีทศนิยม หลักพันเป็น k
-const shortMoney=v=>{if(SET.hide)return money(v);const a=Math.abs(v);return (v<0?'−':v>0?'+':'')+'$'+(a>=1000?fmt(a/1000,1)+'k':fmt(a,0))};
+const shortMoney=v=>{if(SET.hide)return money(v);const a=Math.abs(v);return (v<0?'−':v>0?'+':'')+CS+(a>=1000?fmt(a/1000,1)+'k':fmt(a,0))};
 function periodBars(el,E,lab,tipLab,H=240){const W=Math.max(300,el.clientWidth||1100),mxp=Math.max(0,...E.map(e=>e[1].p)),mnp=Math.min(0,...E.map(e=>e[1].p)),Y=v=>28+(mxp-v)/((mxp-mnp)||1)*(H-56),z=Y(0),cw=W/E.length,bw=Math.min(110,cw*.62),
   dense=cw<52,iMx=E.findIndex(e=>e[1].p===mxp),iMn=E.findIndex(e=>e[1].p===mnp),step=Math.max(1,Math.ceil(46/cw)); // แท่งแคบ: ตัวเลขเฉพาะสูงสุด/ต่ำสุด (แตะแท่งดูตัวเลขเต็ม) ป้ายเดือนเว้นระยะ
  el.style.position='relative';el.innerHTML=`<svg viewBox="0 0 ${W} ${H}" style="width:100%;height:${H}px;display:block;overflow:visible" class="pbar num"><line x1="0" x2="${W}" y1="${z}" y2="${z}" stroke="#d2d2d7"/>`+E.map(([k,o],i)=>{const x=i*cw+(cw-bw)/2,y=Math.min(Y(o.p),z),h=Math.max(2,Math.abs(Y(o.p)-z));

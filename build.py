@@ -7,13 +7,16 @@ Multiple accounts: list them under "accounts" -> the page gets an account picker
 บัญชีที่ปิดแล้ว (เงิน 0 ไม่มีไม้เปิด) เก็บ cache ไว้ใน cache/ ไม่ต้อง login ใหม่ — `python build.py --full` = ดึงใหม่หมด
 Closed accounts (zero equity, no open trades) are cached in cache/; `--full` forces a fresh pull
 """
-import MetaTrader5 as m, datetime as dt, json, collections, pathlib, time, sys, atexit, re, calendar
+import MetaTrader5 as m, datetime as dt, json, collections, pathlib, time, sys, atexit, re, calendar, os
 from common import asset_of, windows, fill_ppu, broker_of, fix_cash
 
 HERE = pathlib.Path(__file__).parent
-CACHE = HERE / 'cache'
+# ที่เก็บข้อมูลผู้ใช้ (config/cache/data.js) — แอป .exe ส่ง TR_DATA_DIR มา (%LOCALAPPDATA%\TradeReplay) · รันจากโค้ด = โฟลเดอร์นี้
+DATA = pathlib.Path(os.environ.get('TR_DATA_DIR') or HERE)
+QUIET = bool(os.environ.get('TR_NO_POPUP'))  # แอปมีหน้าเว็บโชว์ error เอง ไม่ต้องเด้งกล่อง
+CACHE = DATA / 'cache'
 FULL = '--full' in sys.argv
-CFG_FILE = HERE / 'config.json'
+CFG_FILE = DATA / 'config.json'
 cfg = json.loads(CFG_FILE.read_text(encoding='utf-8')) if CFG_FILE.exists() else {}
 # 0 = ใช้บัญชีที่ login อยู่ใน MT5 ตอนนี้ / use the account currently logged in
 ACCOUNTS = cfg.get('accounts') or [{'login': int(cfg.get('login') or 0), 'server': cfg.get('server') or '',
@@ -21,7 +24,7 @@ ACCOUNTS = cfg.get('accounts') or [{'login': int(cfg.get('login') or 0), 'server
 TZ_OUT = float(cfg.get('utc_offset', 7))  # เวลาที่แสดงบนกราฟ / display timezone
 MAX_LOT = float(cfg.get('max_lot', 0.01)) # lot เกินนี้ติดธง / flag trades above this lot
 # SL ที่ลากทีหลังไม่อยู่ในประวัติ MT5 -> จดเองทุกครั้งที่ build (ไม้ที่เปิดอยู่) / MT5 history has no SL edits -> snapshot open positions each build
-SL_FILE = HERE / 'sl_log.json'
+SL_FILE = DATA / 'sl_log.json'
 SLLOG = json.loads(SL_FILE.read_text(encoding='utf-8')) if SL_FILE.exists() else {}
 NOW_LOCAL = lambda: int(time.time() + TZ_OUT * 3600)  # เวลาแบบเดียวกับ t0/t1 (นาฬิกา UTC+7 เขียนเป็น epoch)
 TFS = {'M15': m.TIMEFRAME_M15, 'H1': m.TIMEFRAME_H1, 'H4': m.TIMEFRAME_H4, 'D1': m.TIMEFRAME_D1}
@@ -30,6 +33,8 @@ utc = lambda ts: dt.datetime.fromtimestamp(ts, dt.UTC)  # ต้อง tz-aware 
 
 def fail(msg):
     try:
+        if QUIET:
+            raise RuntimeError
         import ctypes
         ctypes.windll.user32.MessageBoxW(0, msg, 'Trade Replay', 0x10)
     except Exception:
@@ -82,8 +87,7 @@ def pull(login, server, sym, cash_only=False):
     # cash_only (บัญชีพักเงิน/vault) = ไม่ดึงเป็นไม้ เก็บแค่เงินเข้าออก
     cnt = collections.Counter(d.symbol for d in all_deals if d.symbol and d.type in (0, 1))
     syms = [] if cash_only else [sym] if sym else [s for s, _ in cnt.most_common()]
-    if not syms and not cash_only:
-        raise Skip('ไม่เจอไม้ในบัญชีนี้ / no trades found')
+    # ยังไม่เคยเทรด (บัญชีใหม่/บัญชีพักเงินที่ไม่ได้ติ๊ก) -> เก็บแค่เงินเข้าออก ไม่ข้ามทั้งบัญชี
     sym = syms[0] if syms else None  # ตัวที่เทรดเยอะสุด = ใช้หา offset เวลา + แท่งเทียนเต็มช่วง
     for s in syms:
         m.symbol_select(s, True)  # symbol ที่โบรกเลิกแล้วก็ยังเก็บไม้ได้ แค่ไม่มีแท่งเทียน/MFE
@@ -108,7 +112,7 @@ def pull(login, server, sym, cash_only=False):
         if d.type != 2 and not (d.type in (0, 1) and d.symbol in syms) and abs(v) >= 0.005:
             cash.append({'t': L(d.time), 'amt': round(v, 2), 'note': f'ไม้ {d.symbol}' if d.symbol else f'ดีลประเภท {d.type}', 'acct': acct.login, 'kind': 'other'})
     if not syms:  # บัญชีพักเงิน: เก็บแค่เงินเข้าออก
-        info = {'login': acct.login, 'server': acct.server, 'balance': acct.balance, 'equity': acct.equity,
+        info = {'login': acct.login, 'server': acct.server, 'name': acct.name, 'currency': acct.currency, 'balance': acct.balance, 'equity': acct.equity,
                 'csize': 100, 'sym': '', 'first': min([c['t'] for c in cash] or [NOW_LOCAL()]), 'cash_only': True}
         print(f'{acct.login} cash only: {len(cash)} entries')
         return info, [], cash, {}
@@ -181,7 +185,7 @@ def pull(login, server, sym, cash_only=False):
         t['asset'] = asset_of(t['sym'])
     fill_ppu(trades)
     bars = pull_bars(trades, sym, L, S)
-    info = {'login': acct.login, 'server': acct.server, 'balance': acct.balance, 'equity': acct.equity,
+    info = {'login': acct.login, 'server': acct.server, 'name': acct.name, 'currency': acct.currency, 'balance': acct.balance, 'equity': acct.equity,
             'csize': csize, 'sym': sym, 'asset': asset_of(sym), 'first': min(t['t0'] for t in trades)}
     print(f'{acct.login} {dict(collections.Counter(t["asset"] for t in trades))} bars={ {a: len(b["H1"]) for a, b in bars.items()} } srv_off=UTC{srv_off_h:+d}')
     return info, trades, cash, bars
@@ -277,9 +281,11 @@ def attach_sl(trades, mods):
 def stamp(state, built=None):
     """หน้าเว็บ poll ไฟล์นี้ -> โชว์ 'กำลังอัปเดต' และ reload เองเมื่อข้อมูลใหม่ (built เปลี่ยน)"""
     if built is None:
-        f = HERE / 'stamp.json'
+        f = DATA / 'stamp.json'
         built = json.loads(f.read_text(encoding='utf-8'))['built'] if f.exists() else ''
-    (HERE / 'stamp.js').write_text('window.STAMP=%s;' % json.dumps({'state': state, 'built': built}), encoding='utf-8')
+    f = DATA / 'stamp.json'
+    sig = (json.loads(f.read_text(encoding='utf-8')).get('sig') if f.exists() else '') or ''
+    (DATA / 'stamp.js').write_text('window.STAMP=%s;' % json.dumps({'state': state, 'built': built, 'sig': sig}), encoding='utf-8')
     return built
 
 
@@ -306,8 +312,9 @@ FALLBACK_OFF = next((o for s in m.symbols_get() or [] if s.visible for o in [srv
                     int(cfg.get('server_utc', 2)))
 results, skipped = [], []
 try:
-    for a in ACCOUNTS:
+    for i_acct, a in enumerate(ACCOUNTS):
         login, server = int(a.get('login') or 0), a.get('server') or ''
+        print(f'PROGRESS {i_acct}/{len(ACCOUNTS)} {a.get("name") or login}', flush=True)  # แอปอ่านบรรทัดนี้ทำแถบความคืบหน้า
         if a.get('source') == 'taxreport':  # บัญชีเก่าที่ล็อกอินไม่ได้แล้ว: ใช้ cache จาก import_taxreport.py เสมอ (แม้ --full)
             f = CACHE / f'{login}.json'
             if f.exists():
@@ -316,7 +323,7 @@ try:
             skipped.append(f'{login}: ยังไม่ได้นำเข้า — รัน python import_taxreport.py'); continue
         hit = load_cache(login)
         if hit:
-            hit[0]['name'] = a.get('name') or ''
+            hit[0]['name'] = a.get('name') or hit[0].get('name') or ''
             results.append(hit); print(f'{login} cached (closed account)'); continue
         cur = m.account_info()
         if login and (cur is None or cur.login != login) and not m.login(login, server=server):
@@ -325,7 +332,7 @@ try:
             info, trades, cash, bars = pull(login, server, a.get('symbol') or '', bool(a.get('cash_only')))
         except Skip as e:
             skipped.append(f'{login}: {e}'); continue
-        info['name'] = a.get('name') or ''
+        info['name'] = a.get('name') or info.get('name') or ''  # สแกนเพิ่มมาไม่มีชื่อ = ใช้ชื่อจาก MT5
         results.append((info, trades, cash, bars))
         if login:
             CACHE.mkdir(exist_ok=True)
@@ -381,23 +388,34 @@ accts = [r[0] for r in results]
 
 # ข้อมูลแยกไฟล์ data.js -> หน้าเว็บเปิดได้ทันทีด้วยข้อมูลรอบก่อน แล้ว reload เองเมื่อรอบนี้เสร็จ
 built = dt.datetime.now().strftime('%Y-%m-%d %H:%M:%S')
-(HERE / 'data.js').write_text('const BARS=%s;const RAW_TRADES=%s;const RAW_CASH=%s;const ACCTS=%s;const META=%s;const BUILT=%s;const RAW_OTHER=%s;' % (
-    json.dumps(bars, separators=(',', ':')), json.dumps(trades), json.dumps([c for c in cash if c.get('kind') != 'other']), json.dumps(accts),
-    json.dumps({'maxLot': MAX_LOT, 'tz': TZ_OUT, 'primary': collections.Counter(t['asset'] for t in trades).most_common(1)[0][0] if trades else ''}),
+import hashlib  # ลายเซ็น: เปลี่ยนเมื่อมีไม้ปิดใหม่ / เงินเข้าออก / ไม้เปิด-ปิด / เพิ่มลบบัญชี (ราคาแท่งล่าสุด/กำไรลอยไม่นับ)
+SIG = hashlib.md5(json.dumps([[(t.get('acct'), t.get('t0'), t.get('t1'), None if t.get('open') else t.get('profit'), bool(t.get('open'))) for t in trades],
+                              [(c.get('acct'), c.get('t'), c.get('amt')) for c in cash], sorted(a.get('login') for a in accts),
+                              [(a.get('login'), a.get('name')) for a in accts]], default=str).encode()).hexdigest()[:12]
+bars15 = {a: b.get('M15', []) for a, b in bars.items()}  # แท่ง 15 นาที = ครึ่งหนึ่งของไฟล์ ใช้แค่หน้าไม้ทั้งหมด -> แยกไฟล์
+bars = {a: {**b, 'M15': []} for a, b in bars.items()}
+trades = [{k: v for k, v in t.items() if v is not None and v != ''} for t in trades]  # ช่องว่างไม่ต้องส่ง (หน้าเว็บเช็คแบบ ==null อยู่แล้ว)
+(DATA / 'bars15.js').write_text('const BARS_M15=%s;' % json.dumps(bars15, separators=(',', ':')), encoding='utf-8')
+(DATA / 'data.js').write_text('const BARS=%s;const RAW_TRADES=%s;const RAW_CASH=%s;const ACCTS=%s;const META=%s;const BUILT=%s;const RAW_OTHER=%s;' % (
+    json.dumps(bars, separators=(',', ':')), json.dumps(trades, separators=(',', ':')), json.dumps([c for c in cash if c.get('kind') != 'other'], separators=(',', ':')), json.dumps(accts),
+    json.dumps({'sig': SIG, 'maxLot': MAX_LOT, 'tz': TZ_OUT, 'vaultPct': float(cfg.get('vault_pct', 0)), 'primary': collections.Counter(t['asset'] for t in trades).most_common(1)[0][0] if trades else ''}),
     json.dumps(built), json.dumps([c for c in cash if c.get('kind') == 'other'])), encoding='utf-8')
 out = HERE / 'v4' / 'index.html'
-(HERE / 'stamp.json').write_text(json.dumps({'built': built}), encoding='utf-8')
+(DATA / 'stamp.json').write_text(json.dumps({'built': built, 'sig': SIG}), encoding='utf-8')
 stamp('done', built); DONE.append(1)
 # ขึ้นเว็บ (Cloudflare Pages มีล็อกอิน) ข้างหลัง ถ้าตั้ง "web" ใน config.json / upload to the web in the background
-if cfg.get('web'):
+if cfg.get('web') and (HERE / 'deploy_web.py').exists():  # ไม่มี "web" ใน config (คนทั่วไป) = ไม่อัปโหลดอะไร
     import subprocess
-    subprocess.Popen([sys.executable.replace('python.exe', 'pythonw.exe'), str(HERE / 'deploy_web.py')], cwd=HERE,
-                     creationflags=getattr(subprocess, 'CREATE_NO_WINDOW', 0))
+    cmd = [sys.executable, '--deploy'] if getattr(sys, 'frozen', False) else [sys.executable.replace('python.exe', 'pythonw.exe'), str(HERE / 'deploy_web.py')]
+    subprocess.Popen(cmd, cwd=HERE, env=dict(os.environ, TR_DATA_DIR=str(DATA)),
+                     creationflags=getattr(subprocess, 'CREATE_NO_WINDOW', 0) | getattr(subprocess, 'DETACHED_PROCESS', 0))
 print(f'{len(accts)} accounts, {len(trades)} trades -> {out}')
 if skipped:
     msg = 'ข้ามบางบัญชี / skipped:\n' + '\n'.join(skipped)
     print(msg)
     try:
+        if QUIET:
+            raise RuntimeError
         import ctypes
         ctypes.windll.user32.MessageBoxW(0, msg, 'Trade Replay', 0x30)
     except Exception:

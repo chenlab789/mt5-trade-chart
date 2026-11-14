@@ -12,3 +12,11 @@ mockups/
 sl_log.json
 !icon.png
 !v4/icon.png
+dist/
+app.log
+webview/
+bars15.js
+port
+config.before-import.json
+cloud/sync/.wrangler/
+cloud/sync/wrangler.toml

@@ -1,5 +1,5 @@
 <!doctype html><html lang="th"><head><meta charset="utf-8"><script>/* ธีม: auto ตามเครื่อง / light / dark (ตั้งค่า) — ใส่ใน head กันจอขาววาบ */(function(){var t='auto';try{t=localStorage.getItem('v4-theme')||'auto'}catch(e){}var r=document.documentElement,mq=matchMedia('(prefers-color-scheme: dark)');function ap(){var d=t==='dark'||(t!=='light'&&mq.matches);r.classList.toggle('dk',d);if(t!=='auto')r.dataset.theme=t;else delete r.dataset.theme;var m=document.querySelector('meta[name=theme-color]');if(m)m.content=d?'#000000':'#f5f5f7'}ap();mq.addEventListener&&mq.addEventListener('change',ap);window.THEME=t;window.ISDARK=function(){return r.classList.contains('dk')}})();</script><link rel="icon" type="image/png" href="icon.png"><link rel="apple-touch-icon" href="icon.png"><link rel="manifest" href="manifest.webmanifest"><meta name="apple-mobile-web-app-capable" content="yes"><meta name="mobile-web-app-capable" content="yes"><meta name="apple-mobile-web-app-status-bar-style" content="default"><meta name="apple-mobile-web-app-title" content="Trade Replay"><meta name="theme-color" content="#f5f5f7"><meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover"><title>สรุป — Trade Replay</title>
-<link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&family=Noto+Sans+Thai:wght@400;500;600;700&display=swap" rel="stylesheet"><link rel="stylesheet" href="style.css">
+<link rel="stylesheet" href="style.css">
 <style>
 .lg div{margin-bottom:14px}.lg small{font-size:13px}.lg b{font-size:26px;letter-spacing:-.02em;display:block}
 .cal{display:grid;grid-template-columns:repeat(7,1fr);gap:6px;margin-top:16px}.cal span{font-size:11px;color:var(--mute2);text-align:center}
@@ -83,7 +83,7 @@ $('#bento').innerHTML=`
 // ---------- ปฏิทินกำไรรายวัน ----------
 const DPL=dailyPL(),DPK=[...DPL.keys()];let CM=ls('v4-calm','eq'),CY,CMO;{const t=new Date(Date.now()+TZ*3600e3);CY=t.getUTCFullYear();CMO=t.getUTCMonth()}
 const MONTHS=['มกราคม','กุมภาพันธ์','มีนาคม','เมษายน','พฤษภาคม','มิถุนายน','กรกฎาคม','สิงหาคม','กันยายน','ตุลาคม','พฤศจิกายน','ธันวาคม'];
-const short=v=>{const a=Math.abs(v);if(SET.hide)return money(v);return (v<0?'−':'+')+'$'+(a>=10000?fmt(a/1000,1)+'k':a>=1000?fmt(a/1000,2)+'k':fmt(a,a>=100?0:2))};
+const short=v=>{const a=Math.abs(v);if(SET.hide)return money(v);return (v<0?'−':'+')+CS+(a>=10000?fmt(a/1000,1)+'k':a>=1000?fmt(a/1000,2)+'k':fmt(a,a>=100?0:2))};
 function closedByDay(){const m=new Map();TALL.forEach(t=>{const k=dkey(t.t1),o=m.get(k)||{pl:0,nC:0};o.pl+=t.profit;o.nC++;m.set(k,o)});return m}
 const CBD=closedByDay();
 function renderCal(){const src=CM==='eq'?DPL:CBD,first=DPK[0]||dkey(T[0].t1),[fy,fm]=first.split('-').map(Number),now=new Date(Date.now()+TZ*3600e3);
@@ -121,4 +121,4 @@ renderCal();
 $('#rec').innerHTML=T.slice(-6).reverse().map(t=>`<tr onclick="location.href='trades.html#${t.i}'"><td><span class="tg ${t.side}">${t.side.toUpperCase()}</span>${fmtP(t.entry)} → ${fmtP(t.exit)}</td><td>${dts(t.t0)}</td><td>${dur(t.t1-t.t0)}</td><td>${t.vol}</td><td>${t.fl.map(f=>`<span class="flag">${FLN[f]}</span>`).join('')}</td><td class="${cls(t.profit)}">${money(t.profit)}</td></tr>`).join('');
 document.querySelector('.more[href="trades.html"]').textContent=`ดูทั้งหมด ${T.length} ไม้`;
 reveal();
-</script><script src="insights.js"></script></body></html>
+</script><script src="insights.js"></script><script src="win.js"></script></body></html>

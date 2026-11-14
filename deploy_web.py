@@ -7,35 +7,40 @@ Upload the v4 app + latest data to Cloudflare Pages behind a password (functions
 ครั้งแรก: python deploy_web.py --setup   (สร้าง project + ตั้งรหัส)
 build.py เรียกไฟล์นี้เองหลัง build เสร็จ ถ้ามี "web" ใน config.json
 """
-import json, pathlib, shutil, subprocess, sys, secrets, time, re
+import json, pathlib, shutil, subprocess, sys, secrets, time, re, os
 
-HERE = pathlib.Path(__file__).parent
+HERE = pathlib.Path(__file__).parent  # โค้ด (v4/, cloud/, icon.png)
+DATA = pathlib.Path(os.environ.get('TR_DATA_DIR') or HERE)  # config.json, data.js, stamp.json (แอป .exe = %LOCALAPPDATA%\TradeReplay)
 if sys.stdout:  # pythonw (รันข้างหลังจาก build) ไม่มี stdout
     sys.stdout.reconfigure(encoding="utf-8", errors="replace")
-cfg = json.loads((HERE / 'config.json').read_text(encoding='utf-8'))
+cfg = json.loads((DATA / 'config.json').read_text(encoding='utf-8'))
 web = cfg.get('web') or {}
 PROJECT, BRANCH = web.get('project', 'trade-replay'), web.get('branch', 'preview')
-STAGE = HERE / 'cache' / 'web'
-LOG = HERE / 'cache' / 'deploy_web.log'
+STAGE = DATA / 'cache' / 'web'
+LOG = DATA / 'cache' / 'deploy_web.log'
 
 
 def wr(*args, inp=None):
     cmd = ['npx', '--yes', 'wrangler', *args]
-    return subprocess.run(' '.join(f'"{a}"' if ' ' in a else a for a in cmd), shell=True, cwd=STAGE if STAGE.exists() else HERE,
-                          input=inp, capture_output=True, text=True, encoding='utf-8', errors='replace')
+    return subprocess.run(' '.join(f'"{a}"' if ' ' in a else a for a in cmd), shell=True, cwd=STAGE if STAGE.exists() else DATA,
+                          input=inp, capture_output=True, text=True, encoding='utf-8', errors='replace',
+                          creationflags=getattr(subprocess, 'CREATE_NO_WINDOW', 0))
 
 
 def stage():
     if STAGE.exists():
         shutil.rmtree(STAGE)
+    STAGE.parent.mkdir(parents=True, exist_ok=True)
     (STAGE / 'v4').mkdir(parents=True)
     for f in (HERE / 'v4').iterdir():
         if f.is_file():
             shutil.copy2(f, STAGE / 'v4' / f.name)
-    for f in ('data.js', 'icon.png'):  # v3 (trade_chart.html) เลิกใช้บนเว็บแล้ว
-        if (HERE / f).exists():
-            shutil.copy2(HERE / f, STAGE / f)
-    built = json.loads((HERE / 'stamp.json').read_text(encoding='utf-8'))['built'] if (HERE / 'stamp.json').exists() else ''
+        elif f.name == 'fonts':
+            shutil.copytree(f, STAGE / 'v4' / f.name)
+    for f, d in (('data.js', DATA), ('bars15.js', DATA), ('icon.png', HERE)):
+        if (d / f).exists():
+            shutil.copy2(d / f, STAGE / f)
+    built = json.loads((DATA / 'stamp.json').read_text(encoding='utf-8'))['built'] if (DATA / 'stamp.json').exists() else ''
     sw = STAGE / 'v4' / 'sw.js'  # ชื่อแคชเปลี่ยนทุกครั้งที่อัปโหลด -> มือถือทิ้งไฟล์เก่า ไม่ใช้สคริปต์เก่ากับข้อมูลใหม่
     if sw.exists():
         sw.write_text(sw.read_text(encoding='utf-8').replace("const C = 'xau-v4-1';", "const C = 'xau-v4-%s';" % re.sub(r'\D', '', built)), encoding='utf-8')
@@ -43,6 +48,13 @@ def stage():
     (STAGE / 'index.html').write_text('<!doctype html><meta http-equiv="refresh" content="0;url=/v4/index.html">', encoding='utf-8')
     (STAGE / 'functions').mkdir()
     shutil.copy2(HERE / 'cloud' / '_middleware.js', STAGE / 'functions' / '_middleware.js')
+    # ข้อมูลสดจาก MetaApi (ไม่บังคับ): "web": {"kv_id": "<KV namespace id ที่ Worker cloud/sync เขียน>"}
+    if web.get('kv_id'):
+        (STAGE / 'functions' / 'api').mkdir()
+        shutil.copy2(HERE / 'cloud' / 'api_live.js', STAGE / 'functions' / 'api' / 'live.js')
+        toml = ['name = "%s"' % PROJECT, 'pages_build_output_dir = "."', 'compatibility_date = "2026-10-01"', '',
+                '[[kv_namespaces]]', 'binding = "LIVE"', 'id = "%s"' % web['kv_id']]
+        (STAGE / 'wrangler.toml').write_text(chr(10).join(toml) + chr(10), encoding='utf-8')
 
 
 def setup():
@@ -56,7 +68,7 @@ def setup():
             print(name, env, 'ok' if r.returncode == 0 else r.stderr[-300:])
     web.update(project=PROJECT, branch=BRANCH, password=pw)
     cfg['web'] = web
-    (HERE / 'config.json').write_text(json.dumps(cfg, ensure_ascii=False, indent=2), encoding='utf-8')
+    (DATA / 'config.json').write_text(json.dumps(cfg, ensure_ascii=False, indent=2), encoding='utf-8')
     print('รหัสเข้าเว็บ:', pw)
 
 

@@ -1,0 +1,149 @@
+<!doctype html><html lang="th"><head><meta charset="utf-8"><script>/* ธีม: auto ตามเครื่อง / light / dark */(function(){var t='auto';try{t=localStorage.getItem('v4-theme')||'auto'}catch(e){}var r=document.documentElement,mq=matchMedia('(prefers-color-scheme: dark)');function ap(){var d=t==='dark'||(t!=='light'&&mq.matches);r.classList.toggle('dk',d);if(t!=='auto')r.dataset.theme=t;else delete r.dataset.theme}ap();mq.addEventListener&&mq.addEventListener('change',ap)})();</script>
+<link rel="icon" type="image/png" href="icon.png"><meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover"><title>บัญชีและข้อมูล — Trade Replay</title>
+<link rel="stylesheet" href="style.css">
+<style>
+.wrap{max-width:760px;margin:0 auto;padding:0 20px 80px}
+.top{display:flex;align-items:center;justify-content:space-between;height:56px}
+.top a{color:var(--acc);text-decoration:none;font-size:15px}
+h1{font-size:44px;letter-spacing:-.035em;line-height:1.1;margin:28px 0 8px}
+.sub{color:var(--mute);font-size:17px;margin:0 0 30px}
+.step{background:var(--card,#fff);border-radius:22px;padding:24px 26px;margin-bottom:16px;box-shadow:0 1px 2px rgba(0,0,0,.04)}
+.sh{display:flex;align-items:center;gap:14px}
+.n{flex:none;width:32px;height:32px;border-radius:50%;display:grid;place-items:center;font-weight:700;font-size:15px;background:#ececf0;color:var(--mute)}
+.n.ok{background:#34c759;color:#fff}.n.bad{background:#ff3b30;color:#fff}.n.cur{background:var(--acc);color:#fff}
+.sh h2{font-size:20px;margin:0;letter-spacing:-.01em;flex:1}
+.body{margin:14px 0 0 46px}
+.msg{font-size:15.5px;line-height:1.55}.msg.bad{color:var(--loss)}.msg.ok{color:var(--win)}
+.hint{font-size:13.5px;color:var(--mute);line-height:1.6;margin-top:10px}
+.hint b{color:var(--tx);font-weight:600}
+.acc{display:flex;align-items:center;gap:14px;border:1px solid var(--sep);border-radius:16px;padding:14px 16px;margin-top:12px}
+.acc .ic{width:40px;height:40px;border-radius:12px;background:var(--accbg);color:var(--acc);display:grid;place-items:center;font-weight:700;flex:none}
+.acc .t{flex:1;min-width:0}.acc .t b{display:block;font-size:16px}.acc .t small{color:var(--mute);font-size:13px}
+.acc .x{all:unset;cursor:pointer;color:var(--mute2);font-size:13px;padding:6px 10px;border-radius:8px}.acc .x:hover{background:#f2f2f5;color:var(--loss)}
+.btn{font-size:15px;padding:11px 20px;white-space:nowrap}.btn[disabled]{opacity:.4;pointer-events:none}
+.row2{display:flex;gap:10px;align-items:center;flex-wrap:wrap;margin-top:14px}
+input.tx{font:15px inherit;padding:10px 12px;border-radius:10px;border:1px solid var(--sep);background:transparent;color:var(--tx);min-width:0}
+label.ck{display:flex;align-items:center;gap:8px;font-size:14.5px;color:var(--mute);cursor:pointer}
+.bar{height:10px;border-radius:99px;background:#eef0f3;overflow:hidden;margin:14px 0 8px}.bar i{display:block;height:100%;background:var(--acc);border-radius:99px;transition:width .6s var(--ease)}
+.bar.ind i{width:35%;animation:slide 1.3s ease-in-out infinite}@keyframes slide{0%{margin-left:-35%}100%{margin-left:100%}}
+details{margin-top:10px}summary{cursor:pointer;color:var(--mute);font-size:13.5px}
+pre{white-space:pre-wrap;font-size:12px;background:#f5f5f7;border-radius:10px;padding:10px 12px;max-height:220px;overflow:auto;color:var(--mute)}
+.set{display:flex;justify-content:space-between;align-items:center;gap:14px;padding:12px 0;border-top:1px solid var(--sep)}.set:first-child{border-top:0}
+.set span{font-size:15.5px}.set i{display:block;font-style:normal;font-size:12.5px;color:var(--mute)}
+select.tx{appearance:auto}
+.done{display:none}.done.on{display:block}
+.sc{display:flex;align-items:center;gap:12px;border:1px solid var(--sep);border-radius:14px;padding:12px 14px;margin-top:8px;cursor:pointer;transition:border-color .2s,background .2s}
+.sc:hover{border-color:#c7c7cc}.sc.on{border-color:var(--acc);background:var(--accbg)}.sc.dis{cursor:default;opacity:.55}
+.sc input{width:18px;height:18px;accent-color:var(--acc);flex:none;margin:0}.sc .t{flex:1;min-width:0}.sc .t b{font-size:15.5px}.sc .t small{display:block;color:var(--mute);font-size:12.5px}
+.n svg{width:17px;height:17px;stroke:currentColor;fill:none;stroke-width:1.8}
+html.dk .sc.on{background:rgba(10,132,255,.14)}
+html.dk .step{background:#1c1c1e}html.dk .n{background:#2c2c2e}html.dk pre,html.dk .bar{background:#2c2c2e}html.dk .acc .x:hover{background:#2c2c2e}
+@media(max-width:640px){h1{font-size:34px}.body{margin-left:0}.step{padding:20px 18px}}
+</style><link rel="stylesheet" href="dark.css"></head><body>
+<div class="wrap">
+ <div class="top"><span style="font-weight:600;display:flex;align-items:center;gap:8px"><img src="icon.png" alt="" style="width:24px;height:24px;border-radius:6px">Trade Replay</span><a href="index.html" id="toApp" style="display:none">ไปหน้าสรุปพอร์ต ›</a></div>
+ <h1 id="ttl">เริ่มต้นใช้งาน</h1><p class="sub" id="lead">3 ขั้นจบ ไม่ต้องพิมพ์รหัสผ่านในโปรแกรมนี้ · ข้อมูลอยู่ในเครื่องคุณเท่านั้น</p>
+
+ <div class="step"><div class="sh"><span class="n" id="n1">1</span><h2>เปิด MetaTrader 5 แล้ว login บัญชี</h2></div><div class="body">
+  <div class="msg" id="m1">กำลังเช็ค…</div>
+  <div class="row2"><button class="btn ghost" id="re1">ลองใหม่</button></div>
+  <div class="hint" id="h1">• เปิดโปรแกรม <b>MetaTrader 5</b> (ไอคอนเดียวกับที่ใช้เทรด) ทิ้งไว้<br>• login บัญชีที่เทรด และ<b>ติ๊ก "Save password"</b> ตอนใส่รหัส (โปรแกรมนี้สลับบัญชีให้เองด้วยรหัสที่ MT5 จำไว้)<br>• ยังไม่มี MT5 ในคอม? ดาวน์โหลดจากเว็บโบรกที่คุณเปิดบัญชีไว้ (ใช้ได้ทุกโบรก) · โปรแกรมนี้ใช้กับ <b>MT5 บนคอม Windows</b> เท่านั้น</div>
+ </div></div>
+
+ <div class="step"><div class="sh"><span class="n" id="n2">2</span><h2>เลือกบัญชีที่จะดู</h2></div><div class="body">
+  <div id="scan"></div>
+  <div id="list"></div>
+  <div class="hint">โปรแกรมหาบัญชีที่ MT5 เครื่องนี้เคย login ให้เอง · ไม่เจอบัญชีไหน: ใน MT5 กด <b>File → Login to Trade Account</b> login บัญชีนั้น (ติ๊ก <b>Save password</b>) แล้วกด <b>สแกนใหม่</b> · บัญชีที่ MT5 ไม่ได้จำรหัสจะถูกข้ามตอนดึงข้อมูล<br><b>ตอนนี้รองรับเต็มที่เฉพาะโบรก XM</b> — โบรกอื่นดึงไม้ได้ แต่ยอดฝาก/ถอน/โบนัสอาจแยกไม่ถูก</div>
+ </div></div>
+
+ <div class="step"><div class="sh"><span class="n" id="n3">3</span><h2>ดึงข้อมูลจาก MT5</h2></div><div class="body">
+  <div class="msg" id="m3">เพิ่มบัญชีก่อน แล้วกดดึงข้อมูล</div>
+  <div class="bar" id="bar" style="display:none"><i id="bari" style="width:0"></i></div>
+  <div class="hint" id="bt"></div>
+  <div class="hint" id="sw" style="display:none">⚠ มีหลายบัญชี: ระหว่างดึงข้อมูล โปรแกรมจะ<b>สลับบัญชีใน MT5 เอง</b> ทีละบัญชี แล้วสลับกลับบัญชีเดิม (ไม้ที่เปิดอยู่ไม่โดนอะไร) · ถ้ารัน <b>EA/บอทเทรด</b>อยู่ EA จะหยุดทำงานระหว่างสลับ — อย่ากดดึงตอนนั้น และปิด "ดึงข้อมูลทุกครั้งที่เปิดโปรแกรม" ในตั้งค่าด้านล่าง</div>
+  <div class="row2"><button class="btn" id="go" disabled>ดึงข้อมูลเลย</button><button class="btn ghost" id="gofull" style="display:none">ดึงใหม่ทั้งหมด</button><a class="btn done" id="open" href="index.html" style="text-decoration:none">ไปดูพอร์ต ›</a></div>
+  <details id="det" style="display:none"><summary>รายละเอียด (สำหรับแจ้งปัญหา)</summary><pre id="log"></pre></details>
+ </div></div>
+
+ <div class="step"><div class="sh"><span class="n"><svg viewBox="0 0 24 24" stroke-linecap="round" stroke-linejoin="round"><path d="M12.22 2h-.44a2 2 0 00-2 2v.18a2 2 0 01-1 1.73l-.43.25a2 2 0 01-2 0l-.15-.08a2 2 0 00-2.73.73l-.22.38a2 2 0 00.73 2.73l.15.1a2 2 0 011 1.72v.51a2 2 0 01-1 1.74l-.15.09a2 2 0 00-.73 2.73l.22.38a2 2 0 002.73.73l.15-.08a2 2 0 012 0l.43.25a2 2 0 011 1.73V20a2 2 0 002 2h.44a2 2 0 002-2v-.18a2 2 0 011-1.73l.43-.25a2 2 0 012 0l.15.08a2 2 0 002.73-.73l.22-.39a2 2 0 00-.73-2.73l-.15-.08a2 2 0 01-1-1.74v-.5a2 2 0 011-1.74l.15-.09a2 2 0 00.73-2.73l-.22-.38a2 2 0 00-2.73-.73l-.15.08a2 2 0 01-2 0l-.43-.25a2 2 0 01-1-1.73V4a2 2 0 00-2-2z"/><circle cx="12" cy="12" r="3"/></svg></span><h2>ตั้งค่า</h2></div><div class="body" style="margin-top:6px">
+  <div class="set"><span>อัปเดตข้อมูลเองทุกวัน<i>ดึงข้อมูลตามเวลานี้ทุกวัน (คอมต้องเปิดอยู่ + เปิด MT5 ไว้) · ไม่ตั้งก็ได้ โปรแกรมดึงให้ทุกครั้งที่เปิด</i></span><span style="display:flex;gap:8px;align-items:center"><input class="tx num" id="at" type="time" value="07:10" style="width:130px"><span class="tg2 off" id="sch"></span></span></div>
+  <div class="set"><span>ดึงข้อมูลทุกครั้งที่เปิดโปรแกรม<i>ปิดไว้ถ้าใช้ EA/บอทเทรด (มีหลายบัญชี โปรแกรมต้องสลับบัญชีใน MT5) · ปิดแล้วกดดึงเองที่ขั้นที่ 3</i></span><span class="tg2" id="ab"></span></div>
+  <div class="set"><span>เวลาที่แสดง<i>เขตเวลาของคุณ ไทย = UTC+7</i></span><select class="tx" id="tz"></select></div>
+  <div class="set"><span>lot สูงสุดต่อไม้ของคุณ<i>ไม้ที่ใหญ่กว่านี้ = ติดธง "lot เกิน" ในหน้าวินัย</i></span><input class="tx num" id="ml" type="number" step="0.01" min="0.01" style="width:110px"></div>
+  <div class="set"><span>ที่เก็บข้อมูล<i id="dd"></i></span><button class="btn ghost" id="of">เปิดโฟลเดอร์</button></div>
+  <div class="set"><span>วิธีใช้<i>อ่านทีละหน้า ตัวเลขแต่ละตัวคืออะไร</i></span><a class="btn ghost" href="help.html" style="text-decoration:none">เปิด</a></div>
+  <div class="set"><span>แจ้งปัญหา<i id="dgi">คัดลอกข้อมูลสำหรับแจ้งปัญหา (เวอร์ชัน, สถานะ MT5, log) — ปิดเลขบัญชีและยอดเงินให้แล้ว วางส่งให้ผู้พัฒนาได้เลย</i></span><button class="btn ghost" id="dg">คัดลอก</button></div>
+  <div class="set" id="ver"><span>เวอร์ชัน<i id="vi">กำลังเช็ค…</i></span><span id="vb"></span></div>
+  <div class="set"><span style="color:var(--loss)">ลบโปรแกรมออกจากเครื่อง<i>ลบตัวอัปเดตอัตโนมัติ + ข้อมูลทั้งหมดของโปรแกรม + ไฟล์ TradeReplay.exe แล้วปิดโปรแกรม · ไม่แตะ MT5 และบัญชีเทรด</i></span><button class="btn ghost" id="un" style="color:var(--loss)">ลบ</button></div>
+ </div></div>
+</div>
+<script>
+const $=s=>document.querySelector(s),money=v=>(v<0?'−':'')+'$'+Math.abs(v).toLocaleString('en-US',{minimumFractionDigits:2,maximumFractionDigits:2});
+const esc=s=>String(s??'').replace(/[&<>"]/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c]));
+const api=async(p,b)=>{const r=await fetch('/api/'+p,b===undefined?{}:{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify(b)});const j=await r.json().catch(()=>({}));if(!r.ok)throw new Error(j.error||r.status);return j};
+for(let o=-12;o<=14;o+=.5){const op=document.createElement('option');op.value=o;op.textContent='UTC'+(o>=0?'+':'−')+Math.abs(o);$('#tz').appendChild(op)}
+let S=null,wasRunning=false,firstSet=true;
+function setN(id,st){$(id).className='n '+(st||'')}
+function render(){const s=S,m=s.mt5,acc=s.accounts,run=s.build.running,b=s.build;
+ const isNew=!acc.length||!s.hasData;$('#ttl').textContent=isNew?'เริ่มต้นใช้งาน':'บัญชีและข้อมูล';$('#lead').style.display=isNew?'':'none';$('#toApp').style.display=s.hasData?'':'none';
+ // 1 MT5
+ if(run){setN('#n1','ok');$('#m1').className='msg';$('#m1').textContent='กำลังดึงข้อมูล (ระหว่างนี้โปรแกรมอาจสลับบัญชีใน MT5 เอง แล้วสลับกลับ)'}
+ else if(m.ok){setN('#n1','ok');$('#m1').className='msg ok';$('#m1').textContent='ต่อ MetaTrader 5 ได้แล้ว'+(m.connected===false?' (แต่ยังไม่ต่อเซิร์ฟเวอร์โบรก — เช็คเน็ต)':'')}
+ else{setN('#n1','bad');$('#m1').className='msg bad';$('#m1').textContent=m.msg||'ต่อ MT5 ไม่ได้'}
+ $('#re1').style.display=m.ok||run?'none':'';
+ // 2 บัญชี
+ if(!SC&&!scanning)scan();
+ $('#list').innerHTML=acc.length?`<div class="hint" style="margin-top:16px"><b>บัญชีที่จะดึง (${acc.length})</b></div>`+acc.map(a=>`<div class="acc"><span class="ic">${esc(String(a.name||a.login).slice(0,2))}</span><span class="t"><b>${esc(a.name||a.login)}</b><small>#${a.login} · ${esc(a.server||'')}${a.cash_only?' · พักเงิน':''}${a.source==='taxreport'?' · นำเข้าจาก Tax Report':''}</small></span>${run?'':`<button class="x" data-rm="${a.login}">ลบ</button>`}</div>`).join(''):'';
+ setN('#n2',acc.length?'ok':m.ok?'cur':'');
+ document.querySelectorAll('[data-rm]').forEach(x=>x.onclick=async()=>{x.textContent='กดอีกทีเพื่อลบ';if(x.dataset.c){await api('account/remove',{login:+x.dataset.rm});await refresh();scan()}x.dataset.c=1});
+ // 3 ดึงข้อมูล
+ const p=b.progress;$('#bar').style.display=run?'':'none';$('#bar').classList.toggle('ind',run&&!p);
+ if(run){setN('#n3','cur');const el=Math.round((Date.now()/1000-b.started));$('#m3').className='msg';$('#m3').textContent=p?`กำลังดึงบัญชี ${p[0]+1} จาก ${p[1]}: ${p[2]}`:'กำลังเริ่ม…';$('#bari').style.width=p?((p[0]+.5)/p[1]*100)+'%':'';
+  $('#bt').textContent=`ผ่านไป ${Math.floor(el/60)}:${String(el%60).padStart(2,'0')} นาที · ครั้งแรกอาจนานหลายนาทีถ้าเทรดเยอะ`}
+ else if(b.rc===0){setN('#n3','ok');$('#m3').className='msg ok';const sk=b.tail.filter(l=>/:.*(สลับบัญชีไม่ได้|ไม่เจอไม้|ยังไม่ได้นำเข้า)/.test(l));$('#m3').textContent='ดึงข้อมูลเสร็จแล้ว'+(sk.length?` · ข้ามไป ${sk.length} บัญชี (ดูรายละเอียดด้านล่าง)`:'');$('#bt').innerHTML=sk.length?'บัญชีที่ข้าม: ส่วนใหญ่เพราะ MT5 ไม่ได้จำรหัสบัญชีนั้น — login บัญชีนั้นใน MT5 แล้ว<b>ติ๊ก Save password</b> แล้วกดดึงใหม่':''}
+ else if(b.rc!=null){setN('#n3','bad');$('#m3').className='msg bad';$('#m3').textContent='ดึงข้อมูลไม่สำเร็จ — '+humanErr(b.tail);$('#bt').textContent=''}
+ else{setN('#n3',acc.length?'cur':'');$('#m3').className='msg';$('#m3').textContent=acc.length?(s.hasData?'มีข้อมูลแล้ว กดดึงใหม่เมื่อต้องการ (โปรแกรมดึงให้เองทุกครั้งที่เปิด)':'พร้อมแล้ว กดดึงข้อมูลได้เลย'):'เพิ่มบัญชีก่อน แล้วกดดึงข้อมูล';$('#bt').textContent=''}
+ $('#go').disabled=run||!acc.length;$('#go').textContent=s.hasData?'ดึงข้อมูลใหม่':'ดึงข้อมูลเลย';$('#gofull').style.display=s.hasData&&!run?'':'none';
+ $('#open').classList.toggle('on',s.hasData&&!run);
+ $('#sw').style.display=acc.length>1&&!run?'':'none';
+ $('#ab').classList.toggle('off',!s.settings.auto_build);
+ $('#det').style.display=b.tail.length?'':'none';$('#log').textContent=b.tail.join('\n');
+ if(wasRunning&&!run&&b.rc===0&&isNewBefore){location.href='index.html'}
+ wasRunning=run;
+ // ตั้งค่า
+ if(firstSet){firstSet=false;$('#tz').value=s.settings.utc_offset;$('#ml').value=s.settings.max_lot;$('#dd').textContent=s.dataDir}
+}
+let isNewBefore=false,SC=null,scanning=false;const PICK=new Set();
+// บัญชีที่ MT5 เครื่องนี้เคย login -> ติ๊กเลือกแล้วเพิ่มทีเดียว
+async function scan(){scanning=true;$('#scan').innerHTML='<div class="msg" style="color:var(--mute)">กำลังหาบัญชีใน MT5…</div>';
+ try{SC=(await api('accounts/scan')).accounts;SC.forEach(x=>{if(!x.added)PICK.add(x.login)})}catch(e){SC=[]}scanning=false;drawScan()}
+function drawScan(){const L=SC||[],nw=L.filter(x=>!x.added),run=S&&S.build.running;
+ const ago=u=>{const d=(Date.now()/1000-u)/86400;return !u?'':d<1?'ใช้วันนี้':d<60?`ใช้ล่าสุด ${Math.round(d)} วันก่อน`:`ใช้ล่าสุด ${new Date(u*1000).toLocaleDateString('th-TH',{month:'short',year:'2-digit'})}`};
+ $('#scan').innerHTML=!L.length?`<div class="msg" style="color:var(--mute)">ยังไม่เจอบัญชี — login บัญชีใน MT5 ก่อน แล้วกดสแกนใหม่</div><div class="row2"><button class="btn ghost" id="rs">สแกนใหม่</button></div>`
+  :`<div class="hint" style="margin-top:0">เจอ <b>${L.length} บัญชี</b> ใน MT5 เครื่องนี้${nw.length?' · ติ๊กบัญชีที่จะดึง':' · เพิ่มครบแล้ว'}</div>`+
+  L.map(x=>`<label class="sc${x.added?' dis':PICK.has(x.login)?' on':''}"><input type="checkbox" data-l="${x.login}"${x.added?' checked disabled':PICK.has(x.login)?' checked':''}><span class="t"><b class="num">${x.name?esc(x.name)+' · ':''}${x.login}</b><small>${esc(x.server)}${x.used?' · '+ago(x.used):''}</small></span>${/^xm/i.test(x.server)?'':'<span class="m" style="font-size:12px" title="ยอดฝาก/ถอน/โบนัสอาจแยกไม่ถูก">ไม่ใช่ XM: รองรับบางส่วน</span>'}${x.current?'<span class="tg buy" style="margin:0">login อยู่</span>':''}${x.added?'<span class="m" style="font-size:13px">เพิ่มแล้ว</span>':''}</label>`).join('')+
+  `<div class="row2">${nw.length?`<button class="btn" id="addp"${PICK.size&&!run?'':' disabled'}>เพิ่ม ${PICK.size} บัญชีที่เลือก</button>`:''}<button class="btn ghost" id="rs">สแกนใหม่</button></div>`;
+ document.querySelectorAll('.sc input:not([disabled])').forEach(c=>c.onchange=()=>{c.checked?PICK.add(+c.dataset.l):PICK.delete(+c.dataset.l);drawScan()});
+ $('#rs').onclick=()=>{PICK.clear();scan()};
+ if($('#addp'))$('#addp').onclick=async()=>{$('#addp').disabled=true;try{await api('account/add-many',{accounts:L.filter(x=>PICK.has(x.login)&&!x.added).map(x=>({login:x.login,server:x.server,name:x.name||''}))})}catch(e){alertMsg(e.message)}PICK.clear();await refresh();scan()}}
+function humanErr(t){const s=t.join('\n');if(/ดึงไม่ได้สักบัญชี/.test(s))return 'ดึงไม่ได้สักบัญชี เช็คว่าเปิด MT5 และ login อยู่ แล้วติ๊ก Save password ไว้';if(/IPC|initialize/i.test(s))return 'ต่อ MT5 ไม่ได้ระหว่างดึง — เปิด MT5 ทิ้งไว้แล้วลองใหม่';return 'ดูรายละเอียดด้านล่าง แล้วลองใหม่อีกครั้ง'}
+function alertMsg(t){$('#m1').className='msg bad';$('#m1').textContent=t}
+async function refresh(){try{S=await api('status');render()}catch(e){$('#m1').className='msg bad';$('#m1').textContent='โปรแกรม Trade Replay ปิดไปแล้ว — เปิดโปรแกรมใหม่อีกครั้ง'}}
+async function loop(){await refresh();setTimeout(loop,S&&S.build.running?1500:S&&S.mt5.ok?6000:3000)}
+$('#re1').onclick=refresh;
+$('#go').onclick=async()=>{isNewBefore=!S.hasData;await api('build',{});refresh()};$('#gofull').onclick=async()=>{await api('build',{full:true});refresh()};
+$('#tz').onchange=()=>api('settings',{utc_offset:+$('#tz').value});$('#ml').onchange=()=>api('settings',{max_lot:+$('#ml').value});
+$('#of').onclick=()=>api('open-folder',{});
+$('#ab').onclick=async()=>{const on=$('#ab').classList.contains('off');$('#ab').classList.toggle('off',!on);await api('settings',{auto_build:on})};
+$('#dg').onclick=async()=>{const t=(await api('diag')).text;try{await navigator.clipboard.writeText(t);$('#dg').textContent='คัดลอกแล้ว ✓'}catch(e){$('#log').textContent=t;$('#det').style.display='';$('#det').open=true;$('#dg').textContent='คัดลอกจากกล่องรายละเอียด'}setTimeout(()=>$('#dg').textContent='คัดลอก',2500)};
+$('#un').onclick=async()=>{const b=$('#un');if(!b.dataset.c){b.dataset.c=1;b.textContent='กดอีกทีเพื่อยืนยัน';setTimeout(()=>{delete b.dataset.c;b.textContent='ลบ'},4000);return}
+ b.disabled=true;await api('uninstall',{}).catch(()=>{});document.querySelector('.wrap').innerHTML='<h1>ลบ Trade Replay แล้ว</h1><p class="sub">ลบข้อมูล ตัวอัปเดตอัตโนมัติ และไฟล์โปรแกรมเรียบร้อย ปิดหน้านี้ได้เลย</p>'};
+api('version').then(v=>{$('#vi').textContent=`ตอนนี้ ${v.current}`+(v.newer?` · มีเวอร์ชันใหม่ ${v.latest}`:v.latest?' · ล่าสุดแล้ว':v.error==='norelease'?' · ยังไม่มีเวอร์ชันใหม่':v.error?' · เช็คเวอร์ชันใหม่ไม่ได้ (ไม่มีเน็ต?)':'');
+ if(v.newer&&v.url)$('#vb').innerHTML=`<button class="btn" id="dl">ดาวน์โหลด ${esc(v.latest)}</button>`,$('#dl').onclick=()=>api('open-url',{})}).catch(()=>{$('#vi').textContent='เช็คไม่ได้'});
+if(location.hash==='#ver')setTimeout(()=>$('#ver').scrollIntoView({behavior:'smooth',block:'center'}),400);
+async function sched(){const r=await api('schedule');$('#sch').classList.toggle('off',!r.on)}
+$('#sch').onclick=async()=>{const on=$('#sch').classList.contains('off');const r=await api('schedule',{on,at:$('#at').value});$('#sch').classList.toggle('off',!r.on);if(r.error)alertMsg('ตั้งเวลาไม่ได้: '+r.error)};
+$('#at').onchange=()=>{if(!$('#sch').classList.contains('off'))api('schedule',{on:true,at:$('#at').value})};
+if(!(location.hostname==='127.0.0.1'&&+location.port>=8787&&+location.port<8797)){document.querySelector('.wrap').innerHTML='<h1>หน้านี้ใช้ในโปรแกรม Trade Replay</h1><p class="sub">เปิดโปรแกรม Trade Replay บนคอม แล้วเข้าหน้านี้จากในโปรแกรม</p><a class="btn" href="index.html">กลับหน้าสรุป</a>'}
+else{loop();sched()}
+</script><script src="win.js"></script></body></html>
