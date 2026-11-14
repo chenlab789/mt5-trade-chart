@@ -1,4 +1,4 @@
-<!doctype html><html lang="th"><head><meta charset="utf-8"><script>/* ธีม: auto ตามเครื่อง / light / dark (ตั้งค่า) — ใส่ใน head กันจอขาววาบ */(function(){var t='auto';try{t=localStorage.getItem('v4-theme')||'auto'}catch(e){}var r=document.documentElement,mq=matchMedia('(prefers-color-scheme: dark)');function ap(){var d=t==='dark'||(t!=='light'&&mq.matches);r.classList.toggle('dk',d);if(t!=='auto')r.dataset.theme=t;else delete r.dataset.theme;var m=document.querySelector('meta[name=theme-color]');if(m)m.content=d?'#000000':'#f5f5f7'}ap();mq.addEventListener&&mq.addEventListener('change',ap);window.THEME=t;window.ISDARK=function(){return r.classList.contains('dk')}})();</script><link rel="icon" type="image/png" href="icon.png"><link rel="apple-touch-icon" href="icon.png"><link rel="manifest" href="manifest.webmanifest"><meta name="apple-mobile-web-app-capable" content="yes"><meta name="mobile-web-app-capable" content="yes"><meta name="apple-mobile-web-app-status-bar-style" content="default"><meta name="apple-mobile-web-app-title" content="XAU Replay"><meta name="theme-color" content="#f5f5f7"><meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover"><title>ไม้ทั้งหมด — XAU Trade Replay</title>
+<!doctype html><html lang="th"><head><meta charset="utf-8"><script>/* ธีม: auto ตามเครื่อง / light / dark (ตั้งค่า) — ใส่ใน head กันจอขาววาบ */(function(){var t='auto';try{t=localStorage.getItem('v4-theme')||'auto'}catch(e){}var r=document.documentElement,mq=matchMedia('(prefers-color-scheme: dark)');function ap(){var d=t==='dark'||(t!=='light'&&mq.matches);r.classList.toggle('dk',d);if(t!=='auto')r.dataset.theme=t;else delete r.dataset.theme;var m=document.querySelector('meta[name=theme-color]');if(m)m.content=d?'#000000':'#f5f5f7'}ap();mq.addEventListener&&mq.addEventListener('change',ap);window.THEME=t;window.ISDARK=function(){return r.classList.contains('dk')}})();</script><link rel="icon" type="image/png" href="icon.png"><link rel="apple-touch-icon" href="icon.png"><link rel="manifest" href="manifest.webmanifest"><meta name="apple-mobile-web-app-capable" content="yes"><meta name="mobile-web-app-capable" content="yes"><meta name="apple-mobile-web-app-status-bar-style" content="default"><meta name="apple-mobile-web-app-title" content="Trade Replay"><meta name="theme-color" content="#f5f5f7"><meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover"><title>ไม้ทั้งหมด — Trade Replay</title>
 <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&family=Noto+Sans+Thai:wght@400;500;600;700&display=swap" rel="stylesheet"><link rel="stylesheet" href="style.css">
 <style>
 body{overflow:hidden}
@@ -30,6 +30,8 @@ body{overflow:hidden}
 /* กราฟ */
 .chc{display:flex;flex-direction:column;padding:16px 18px 10px;min-width:0}
 .cht{display:flex;align-items:center;gap:14px;margin:0 4px 10px}
+#asg{flex:0 1 auto;min-width:0;max-width:100%;overflow-x:auto;scrollbar-width:none}#asg::-webkit-scrollbar{display:none}#asg:empty{display:none}#asg b{white-space:nowrap}.cht .btn{white-space:nowrap}#asg:not(:empty)~.hint{display:none}
+@media(max-width:640px){#asg{order:5;flex-basis:100%}}
 #wrap{position:relative;flex:1;min-height:300px}#chart{position:absolute;inset:0}#ov{position:absolute;inset:0;pointer-events:none;z-index:3}
 #legend{position:absolute;left:10px;top:8px;z-index:4;font-size:12.5px;pointer-events:none;background:rgba(255,255,255,.8);padding:2px 6px;border-radius:6px}
 #ctip{position:absolute;z-index:5;background:rgba(255,255,255,.97);border:1px solid var(--sep);box-shadow:0 10px 28px rgba(0,0,0,.12);padding:8px 11px;border-radius:12px;pointer-events:none;display:none;white-space:nowrap;font-size:13px;line-height:1.5}
@@ -38,20 +40,22 @@ body{overflow:hidden}
 </style><link rel="stylesheet" href="mobile.css"><link rel="stylesheet" href="dark.css"></head><body>
 <div class="in"><div class="lay">
  <div class="card panel" id="panel"><div class="pane" id="listPane"></div><div class="pane" id="detPane"></div></div>
- <div class="card chc"><div class="cht"><div class="bt" style="font-size:18px">GOLD#</div><span class="hint">ลากเลื่อน · scroll ซูม · กดกล่องเปิดไม้</span><div class="sp" style="flex:1"></div>
+ <div class="card chc"><div class="cht"><div class="bt" id="cat" style="font-size:18px"></div><div class="seg" id="asg"></div><span class="hint">ลากเลื่อน · scroll ซูม · กดกล่องเปิดไม้</span><div class="sp" style="flex:1"></div>
   <button class="btn ghost" id="fitb" style="padding:6px 12px">ดูทั้งหมด</button><button class="btn ghost" id="fsb" style="padding:6px 12px">เต็มจอ</button><div class="seg" id="tf"><b data-t="M15">15m</b><b data-t="H1">1H</b><b data-t="H4">4H</b><b data-t="D1">1D</b></div></div>
-  <div id="wrap"><div id="chart"></div><canvas id="ov"></canvas><div id="legend" class="num"></div><div id="ctip" class="num"></div></div></div>
+  <div id="wrap"><div id="chart"></div><div id="nob" class="m" style="display:none;position:absolute;inset:0;align-items:center;justify-content:center;text-align:center;padding:30px;z-index:2;pointer-events:none"></div><canvas id="ov"></canvas><div id="legend" class="num"></div><div id="ctip" class="num"></div></div></div>
 </div></div>
 <script src="https://cdn.jsdelivr.net/npm/lightweight-charts@4.2.0/dist/lightweight-charts.standalone.production.js"></script>
 <script src="../data.js"></script><script src="app.js"></script>
 <script>
-let F='all',sel=null,hover=null,TF=ls('v4-tf','H1');if(!BARS[TF]||!BARS[TF].length)TF='H1';
+// กราฟโชว์ทีละสินค้า (CA) · เลือกไม้ของสินค้าอื่น = สลับกราฟไปสินค้านั้น
+const TA=[...new Set(T.map(t=>t.asset))].sort((a,b)=>T.filter(t=>t.asset===b).length-T.filter(t=>t.asset===a).length);
+let F='all',sel=null,hover=null,CA=TA.includes(PRIMARY)?PRIMARY:TA[0],TF=ls('v4-tf','H1');if(!barsOf(CA)[TF]||!barsOf(CA)[TF].length)TF='H1';
 nav('trades','ไม้ทั้งหมด',`<div class="pills" id="fp"><b data-f="all" class="on">ทั้งหมด</b><b data-f="win">กำไร</b><b data-f="loss">ขาดทุน</b><b data-f="buy">Buy</b><b data-f="sell">Sell</b><b data-f="flag">ผิดกฎ</b></div><span class="m num" id="cnt" style="font-size:13px"></span>`,{per:false});
 const view=()=>T.filter(t=>F==='all'||(F==='win'&&t.profit>0)||(F==='loss'&&t.profit<=0)||(F===t.side)||(F==='flag'&&t.fl.length)).slice().reverse();
 // ---------- ลิสต์ ----------
 function renderList(){const L=view(),g={};L.forEach(t=>{const k=dkey(t.t1);(g[k]=g[k]||[]).push(t)});$('#cnt').textContent=`${L.length} จาก ${T.length} ไม้`;
  $('#listPane').innerHTML=Object.entries(g).map(([k,a])=>{const s=sum(a,t=>t.profit),d=D(a[0].t1);return `<div class="dh"><span>${TD[d.getUTCDay()]} ${dmy(a[0].t1)} · ${a.length} ไม้</span><span class="num ${cls(s)}">${money(s)}</span></div>`+
-  a.map(t=>`<div class="tr${sel===t?' on':''}" data-i="${t.i}"><span class="tg ${t.side}">${t.side.toUpperCase()}</span><div class="num"><div>${fmt(t.entry)} → ${fmt(t.exit)}</div><small>${hm(t.t0)} · ถือ ${dur(t.t1-t.t0)} · ${t.vol} lot${t.R!=null?' · '+fmtR(t.R):''}${t.fl.length?' · <span style="color:var(--warn)">'+t.fl.map(f=>FLN[f]).join(', ')+'</span>':''}</small></div><div class="p num ${cls(t.profit)}" style="display:flex;align-items:center;gap:8px"><span>${money(t.profit)}<small style="text-align:right">#${t.i}</small></span><span class="chev"></span></div></div>`).join('')}).join('')||'<div class="m" style="padding:30px;text-align:center">ไม่มีไม้</div>';
+  a.map(t=>`<div class="tr${sel===t?' on':''}" data-i="${t.i}"><span class="tg ${t.side}">${t.side.toUpperCase()}</span><div class="num"><div>${fmtP(t.entry)} → ${fmtP(t.exit)}</div><small>${SYM==='all'&&ASSETS.length>1?'<b style="font-weight:600">'+aTxt(t.asset)+'</b> · ':''}${hm(t.t0)} · ถือ ${dur(t.t1-t.t0)} · ${t.vol} lot${t.R!=null?' · '+fmtR(t.R):''}${t.fl.length?' · <span style="color:var(--warn)">'+t.fl.map(f=>FLN[f]).join(', ')+'</span>':''}</small></div><div class="p num ${cls(t.profit)}" style="display:flex;align-items:center;gap:8px"><span>${money(t.profit)}<small style="text-align:right">#${t.i}</small></span><span class="chev"></span></div></div>`).join('')}).join('')||'<div class="m" style="padding:30px;text-align:center">ไม่มีไม้</div>';
  $$('#listPane .tr').forEach(r=>{const t=T[r.dataset.i-1];r.onclick=()=>pick(t);r.onmouseenter=()=>{hover=t;redraw()};r.onmouseleave=()=>{hover=null;redraw()}})}
 // ---------- รายละเอียด ----------
 function renderDet(t){const mfe=t.mfe!=null?t.mfe*t.ppt:null,mae=t.mae!=null?-t.mae*t.ppt:null,rng=mfe!=null?(mfe-mae)||1:1,zx=mfe!=null?(-mae/rng*100):50,xx=mfe!=null?((t.profit-mae)/rng*100):50;
@@ -59,8 +63,8 @@ function renderDet(t){const mfe=t.mfe!=null?t.mfe*t.ppt:null,mae=t.mae!=null?-t.
   <div style="display:flex;justify-content:space-between;align-items:center"><div><span class="tg ${t.side}">${t.side.toUpperCase()}</span><span class="m num">ไม้ #${t.i} · ${dts(t.t0)}</span></div><span class="m num" style="font-size:12px">#${t.id}</span></div>
   <div class="big num ${cls(t.profit)}">${money(t.profit)}</div><div class="m num" style="font-size:14.5px">${fmt(t.profit/PBASE*100,1)}% ${PBLAB} · ราคาวิ่งไปทางเรา ${(t.mv>=0?'+':'')}${fmt(t.mv/t.entry*100)}%${t.slHit?' · โดน SL':t.tpHit?' · ถึง TP':''}</div>
   ${t.fl.map(f=>`<div class="note"><b style="color:var(--warn);white-space:nowrap">${FLN[f]}</b><span class="m">${FLD[f]}</span></div>`).join('')}
-  <div class="fl num"><div><small>ราคาเข้า</small><b>${fmt(t.entry)}</b></div><div><small>ราคาออก</small><b>${fmt(t.exit)}</b></div><div><small>ถือ</small><b>${dur(t.t1-t.t0)}</b></div><div><small>lot</small><b>${t.vol}</b></div>
-   <div><small>SL${t.slEst?' <span class="flag" style="font-size:10.5px;padding:1px 6px">ประมาณจาก log</span>':''}</small><b class="${t.slp?'l':'m'}">${t.slp?fmt(t.slp):'ไม่รู้'}</b>${t.sl0&&t.slp&&Math.abs(t.sl0-t.slp)>0.005?`<span class="m" style="display:block;font-size:12px">ตอนแรก ${fmt(t.sl0)}</span>`:''}</div><div><small>TP</small><b class="${t.tpp?'w':'m'}">${t.tpp?fmt(t.tpp):'–'}</b></div>
+  <div class="fl num"><div><small>ราคาเข้า</small><b>${fmtP(t.entry)}</b></div><div><small>ราคาออก</small><b>${fmtP(t.exit)}</b></div><div><small>ถือ</small><b>${dur(t.t1-t.t0)}</b></div><div><small>lot</small><b>${t.vol}</b></div>
+   <div><small>SL${t.slEst?' <span class="flag" style="font-size:10.5px;padding:1px 6px">ประมาณจาก log</span>':''}</small><b class="${t.slp?'l':'m'}">${t.slp?fmtP(t.slp):'ไม่รู้'}</b>${t.sl0&&t.slp&&Math.abs(t.sl0-t.slp)>0.005?`<span class="m" style="display:block;font-size:12px">ตอนแรก ${fmtP(t.sl0)}</span>`:''}</div><div><small>TP</small><b class="${t.tpp?'w':'m'}">${t.tpp?fmtP(t.tpp):'–'}</b></div>
    <div><small>ความเสี่ยงตอนเข้า</small><b>${t.risk>0?money(-t.risk):t.slp?'SL กันกำไร':'–'}</b></div><div><small>ได้กี่ R</small><b class="${cls(t.R||0)}">${fmtR(t.R)}</b></div></div>
   ${!t.slp?'<div class="m" style="font-size:12.5px;margin-top:8px">ไม่รู้ SL — MT5 ไม่เก็บ SL ที่ลากทีหลัง และไม้นี้ปิดไปก่อนแอปจะได้จดตอนเปิดโปรแกรม</div>':t.slEst?'<div class="m" style="font-size:12.5px;margin-top:8px">SL นี้จับคู่จาก log ของ MT5 ในคอม (เวลา+ฝั่ง+lot) อาจคลาดได้</div>':''}
   ${mfe!=null?`<div class="mfe num"><div style="display:flex;justify-content:space-between;font-size:13.5px"><span class="l">ติดลบสุด ${money(mae)}</span><span class="w">บวกสุด ${money(mfe)}</span></div>
@@ -68,30 +72,32 @@ function renderDet(t){const mfe=t.mfe!=null?t.mfe*t.ppt:null,mae=t.mae!=null?-t.
    <div class="m" style="font-size:13px">วงกลม = จุดที่ปิดจริง${t.profit>0&&mfe>0?` · เก็บได้ ${fmt(Math.min(1,t.profit/mfe)*100,0)}% ของที่ราคาวิ่งไป`:''}</div></div>`:''}
   <div class="nav2"><button class="btn ghost" id="pv">‹ ไม้ก่อน <span class="kbd">↑</span></button><button class="btn" id="nx">ไม้ถัดไป <span class="kbd" style="color:#e6f0fc;border-color:rgba(255,255,255,.4);background:transparent">↓</span> ›</button></div>`;
  $('#bk').onclick=back;$('#pv').onclick=()=>step(-1);$('#nx').onclick=()=>step(1)}
-function pick(t,zoom=true){sel=t;history.replaceState(null,'','#'+t.i);$$('#listPane .tr').forEach(r=>r.classList.toggle('on',+r.dataset.i===t.i));
+function pick(t,zoom=true){sel=t;if(t.asset!==CA){CA=t.asset;setTF(TF,false)}history.replaceState(null,'','#'+t.i);$$('#listPane .tr').forEach(r=>r.classList.toggle('on',+r.dataset.i===t.i));
  renderDet(t);$('#panel').classList.add('det');$('#detPane').scrollTop=0;if(zoom)zoomTo(t);redraw()}
 function back(){sel=null;history.replaceState(null,'',location.pathname);$('#panel').classList.remove('det');redraw()}
 function step(d){const L=view();if(!sel){if(L.length)pick(L[0]);return}const i=L.indexOf(sel),n=L[Math.max(0,Math.min(L.length-1,i+d))];if(n&&n!==sel)pick(n)}
 document.addEventListener('keydown',e=>{if(e.target.tagName==='INPUT')return;if(e.key==='ArrowDown'){e.preventDefault();step(1)}if(e.key==='ArrowUp'){e.preventDefault();step(-1)}if(e.key==='Escape'&&sel&&!$('#scrim'))back()});
 $('#fp').onclick=e=>{const b=e.target.closest('b');if(!b)return;F=b.dataset.f;$$('#fp b').forEach(x=>x.classList.toggle('on',x===b));renderList();if(sel&&!view().includes(sel))back();redraw()};
-// ---------- กราฟทองจริง (Lightweight Charts) + กล่องไม้วาดทับ ----------
+// ---------- กราฟราคาจริง (Lightweight Charts) + กล่องไม้วาดทับ ----------
 const tick=(t,ty)=>{const d=D(t);return ty<=1?d.getUTCFullYear()+'/'+pad(d.getUTCMonth()+1):ty===2?dmy(t):hm(t)};
-const chart=LightweightCharts.createChart($('#chart'),{autoSize:true,layout:{background:{color:ISDARK()?'#1c1c1e':'#ffffff'},textColor:ISDARK()?'#a1a1a6':'#6e6e73',fontFamily:'Inter, "Noto Sans Thai", sans-serif'},localization:{timeFormatter:dts,priceFormatter:p=>fmt(p)},
+const chart=LightweightCharts.createChart($('#chart'),{autoSize:true,layout:{background:{color:ISDARK()?'#1c1c1e':'#ffffff'},textColor:ISDARK()?'#a1a1a6':'#6e6e73',fontFamily:'Inter, "Noto Sans Thai", sans-serif'},localization:{timeFormatter:dts,priceFormatter:p=>fmtP(p)},
  grid:{vertLines:{color:ISDARK()?'#232325':'#f5f5f7'},horzLines:{color:ISDARK()?'#2c2c2e':'#f2f2f5'}},rightPriceScale:{borderVisible:false},timeScale:{borderVisible:false,timeVisible:true,rightOffset:8,tickMarkFormatter:tick},
  crosshair:{mode:0,vertLine:{color:ISDARK()?'#636366':'#c7c7cc',labelBackgroundColor:ISDARK()?'#3a3a3c':'#1d1d1f'},horzLine:{color:ISDARK()?'#636366':'#c7c7cc',labelBackgroundColor:ISDARK()?'#3a3a3c':'#1d1d1f'}}});
 const cs=chart.addCandlestickSeries({upColor:'#34c759',downColor:'#ff3b30',wickUpColor:'#34c759',wickDownColor:'#ff3b30',borderVisible:false,priceLineColor:'#0071e3'});
 let bars=[];
 const barAt=t=>{let lo=0,hi=bars.length-1;if(!bars.length||t<bars[0].time)return 0;while(lo<hi){const m=(lo+hi+1)>>1;bars[m].time<=t?lo=m:hi=m-1}return lo};
 function setTF(tf,keep=true){const vr=keep&&bars.length?chart.timeScale().getVisibleRange():null;TF=tf;lset('v4-tf',tf);
- bars=BARS[tf].map(([time,open,high,low,close])=>({time,open,high,low,close}));cs.setData(bars);
- cs.setMarkers(T.map(t=>({time:bars[barAt(t.t0)].time,position:t.side==='buy'?'belowBar':'aboveBar',color:t.side==='buy'?'#34c759':'#ff3b30',shape:t.side==='buy'?'arrowUp':'arrowDown'})).sort((a,b)=>a.time-b.time));
+ bars=barsOf(CA)[tf].map(([time,open,high,low,close])=>({time,open,high,low,close}));cs.setData(bars);
+ const nb=$('#nob');nb.style.display=bars.length?'none':'flex';nb.textContent=bars.length?'':`ไม่มีแท่งเทียน ${aTxt(CA)} (${CA}) ช่วงนี้ · โบรกอาจเลิกให้เทรดตัวนี้แล้ว · ไม้ยังนับในสถิติครบ`;
+ $('#cat').textContent=aTxt(CA);$$('#asg b').forEach(b=>b.classList.toggle('on',b.dataset.a===CA));
+ if(bars.length)cs.setMarkers(T.filter(t=>t.asset===CA).map(t=>({time:bars[barAt(t.t0)].time,position:t.side==='buy'?'belowBar':'aboveBar',color:t.side==='buy'?'#34c759':'#ff3b30',shape:t.side==='buy'?'arrowUp':'arrowDown'})).sort((a,b)=>a.time-b.time));
  $$('#tf b').forEach(b=>b.classList.toggle('on',b.dataset.t===tf));if(vr)chart.timeScale().setVisibleRange(vr);legend();redraw()}
-function zoomTo(t){const step={M15:900,H1:3600,H4:14400,D1:86400}[TF],nb=(t.t1-t.t0)/step;
+function zoomTo(t){if(!bars.length)return;const step={M15:900,H1:3600,H4:14400,D1:86400}[TF],nb=(t.t1-t.t0)/step;
  if(nb>140&&TF!=='D1')return setTF(TF==='M15'?'H1':TF==='H1'?'H4':'D1',false),zoomTo(t);if(nb<3&&TF!=='M15'&&TF!=='H1')return setTF('H1',false),zoomTo(t);
  const i0=barAt(t.t0),i1=barAt(t.t1),pad=Math.max(12,(i1-i0)*.7);chart.timeScale().setVisibleLogicalRange({from:i0-pad,to:i1+pad})}
-function fitAll(){if(!T.length)return;const i0=barAt(T[0].t0),i1=barAt(T.at(-1).t1);chart.timeScale().setVisibleLogicalRange({from:i0-10,to:Math.max(i1,bars.length-1)+8})}
+function fitAll(){const L=T.filter(t=>t.asset===CA);if(!L.length||!bars.length)return;const i0=barAt(L[0].t0),i1=barAt(L.at(-1).t1);chart.timeScale().setVisibleLogicalRange({from:i0-10,to:Math.max(i1,bars.length-1)+8})}
 function legend(p){const b=p&&p.seriesData&&p.seriesData.get(cs)||bars.at(-1);if(!b)return;const c=b.close>=b.open?'w':'l';
- $('#legend').innerHTML=`<span class="m">O</span> <span class="${c}">${fmt(b.open)}</span> <span class="m">H</span> <span class="${c}">${fmt(b.high)}</span> <span class="m">L</span> <span class="${c}">${fmt(b.low)}</span> <span class="m">C</span> <span class="${c}">${fmt(b.close)}</span>`}
+ $('#legend').innerHTML=`<span class="m">O</span> <span class="${c}">${fmtP(b.open)}</span> <span class="m">H</span> <span class="${c}">${fmtP(b.high)}</span> <span class="m">L</span> <span class="${c}">${fmtP(b.low)}</span> <span class="m">C</span> <span class="${c}">${fmtP(b.close)}</span>`}
 chart.subscribeCrosshairMove(legend);
 const cv=$('#ov'),ctx=cv.getContext('2d');let hit=[],raf=0;
 const xOf=t=>chart.timeScale().logicalToCoordinate(barAt(t));
@@ -102,12 +108,12 @@ function draw(){const r=$('#wrap').getBoundingClientRect(),dpr=devicePixelRatio;
  const plotW=r.width-chart.priceScale('right').width(),plotH=r.height-chart.timeScale().height(),half=Math.max(1,chart.timeScale().options().barSpacing/2),vis=new Set(view());
  ctx.save();ctx.beginPath();ctx.rect(0,0,plotW,plotH);ctx.clip();
  const order=[...T].sort((a,b)=>(a===sel)-(b===sel)||(a===hover)-(b===hover));
- for(const t of order){if(!vis.has(t))continue;
+ for(const t of order){if(!vis.has(t)||t.asset!==CA)continue;
   const x0=xOf(t.t0)-half,xe=Math.max(xOf(t.t1)+half,x0+4);if(x0==null||xe<0||x0>plotW)continue;
   const ye=cs.priceToCoordinate(t.entry),yx=cs.priceToCoordinate(t.exit);if(ye==null||yx==null)continue;
   const win=t.profit>0,col=win?'52,199,89':'255,59,48',on=sel===t,hv=hover===t,dim=sel&&!on&&!hv,top=Math.min(ye,yx),h=Math.max(2,Math.abs(yx-ye));
-  if(on||hv){if(t.slp){const ys=cs.priceToCoordinate(t.slp);ctx.fillStyle='rgba(255,59,48,.07)';ctx.fillRect(x0,Math.min(ye,ys),xe-x0,Math.abs(ys-ye));line(x0,xe,ys,'rgba(227,0,0,.75)','SL '+fmt(t.slp))}
-   if(t.tpp)line(x0,xe,cs.priceToCoordinate(t.tpp),'rgba(36,138,61,.8)','TP '+fmt(t.tpp));
+  if(on||hv){if(t.slp){const ys=cs.priceToCoordinate(t.slp);ctx.fillStyle='rgba(255,59,48,.07)';ctx.fillRect(x0,Math.min(ye,ys),xe-x0,Math.abs(ys-ye));line(x0,xe,ys,'rgba(227,0,0,.75)','SL '+fmtP(t.slp))}
+   if(t.tpp)line(x0,xe,cs.priceToCoordinate(t.tpp),'rgba(36,138,61,.8)','TP '+fmtP(t.tpp));
    if(t.mfe){const ym=cs.priceToCoordinate(t.entry+t.mfe*t.dir);line(x0,xe,ym,'rgba(196,85,0,.85)','บวกสุด')}}
   ctx.globalAlpha=dim?.14:1;
   if(on){ctx.shadowColor='rgba(0,113,227,.35)';ctx.shadowBlur=14}
@@ -125,7 +131,7 @@ const pickAt=e=>{const r=$('#wrap').getBoundingClientRect(),mx=e.clientX-r.left,
 $('#wrap').addEventListener('mousemove',e=>{if(e.buttons)redraw();const [t,mx,my,r]=pickAt(e),tip=$('#ctip');
  if(t!==hover){hover=t;$$('#listPane .tr').forEach(x=>x.classList.toggle('hv',!!t&&+x.dataset.i===t.i));redraw()}$('#wrap').style.cursor=t?'pointer':'';
  if(!t){tip.style.display='none';return}
- tip.innerHTML=`<div><span class="tg ${t.side}">${t.side.toUpperCase()}</span><span class="m">ไม้ #${t.i} · ${dts(t.t0)}</span></div><div>${fmt(t.entry)} → ${fmt(t.exit)} · <b class="${cls(t.profit)}">${money(t.profit)}</b>${t.R!=null?` <span class="m">${fmtR(t.R)}</span>`:''}</div><div class="m">ถือ ${dur(t.t1-t.t0)}${t.fl.length?' · <span style="color:var(--warn)">'+t.fl.map(f=>FLN[f]).join(', ')+'</span>':''}</div>`;
+ tip.innerHTML=`<div><span class="tg ${t.side}">${t.side.toUpperCase()}</span><span class="m">ไม้ #${t.i} · ${dts(t.t0)}</span></div><div>${SYM==='all'&&ASSETS.length>1?aTxt(t.asset)+' · ':''}${fmtP(t.entry)} → ${fmtP(t.exit)} · <b class="${cls(t.profit)}">${money(t.profit)}</b>${t.R!=null?` <span class="m">${fmtR(t.R)}</span>`:''}</div><div class="m">ถือ ${dur(t.t1-t.t0)}${t.fl.length?' · <span style="color:var(--warn)">'+t.fl.map(f=>FLN[f]).join(', ')+'</span>':''}</div>`;
  tip.style.display='block';tip.style.left=Math.min(mx+16,r.width-tip.offsetWidth-70)+'px';tip.style.top=Math.min(my+18,r.height-tip.offsetHeight-30)+'px'});
 $('#wrap').addEventListener('mouseleave',()=>{hover=null;$('#ctip').style.display='none';$$('#listPane .tr.hv').forEach(x=>x.classList.remove('hv'));redraw()});
 let downXY=null;$('#wrap').addEventListener('mousedown',e=>downXY=[e.clientX,e.clientY]);
@@ -134,6 +140,7 @@ $('#tf').onclick=e=>{const b=e.target.closest('b');if(b){setTF(b.dataset.t);if(s
 $('#fsb').onclick=()=>{const c=document.querySelector('.chc');document.fullscreenElement?document.exitFullscreen():c.requestFullscreen()};
 document.addEventListener('fullscreenchange',()=>{$('#fsb').textContent=document.fullscreenElement?'ออกจากเต็มจอ':'เต็มจอ';redraw()});
 // ---------- เริ่ม ----------
+$('#asg').innerHTML=TA.length>1?TA.map(a=>`<b data-a="${a}">${aTxt(a)}</b>`).join(''):'';$('#asg').onclick=e=>{const b=e.target.closest('b');if(!b||b.dataset.a===CA)return;CA=b.dataset.a;if(sel&&sel.asset!==CA)back();setTF(TF,false);fitAll()};
 renderList();setTF(TF,false);
 const h=+location.hash.slice(1);if(h&&T[h-1])pick(T[h-1]);else fitAll();
 </script></body></html>

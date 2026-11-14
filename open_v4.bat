@@ -1,6 +1,6 @@
 @echo off
 cd /d "%~dp0"
-rem XAU Trade Replay v4 (preview) - open instantly with last data, rebuild in the background (page reloads itself when done)
+rem Trade Replay - open instantly with last data, rebuild in the background (page reloads itself when done)
 set "CH=%ProgramFiles%\Google\Chrome\Application\chrome.exe"
 if not exist "%CH%" set "CH=%ProgramFiles(x86)%\Google\Chrome\Application\chrome.exe"
 if not exist data.js (

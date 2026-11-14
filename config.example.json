@@ -1,8 +1,7 @@
 {
-  "login": 0,
-  "server": "",
-  "symbol": "",
+  "accounts": [
+    {"login": 12345678, "server": "YourBroker-Server", "name": "บัญชีหลัก"}
+  ],
   "utc_offset": 7,
-  "max_lot": 0.01,
-  "accounts": []
+  "max_lot": 0.01
 }

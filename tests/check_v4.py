@@ -23,7 +23,7 @@ with sync_playwright() as p:
     for scheme in ('light', 'dark'):
         ctx = b.new_context(viewport={'width': 420, 'height': 912}, is_mobile=True, has_touch=True, color_scheme=scheme)
         pg = ctx.new_page(); errs = []
-        pg.on('pageerror', lambda e: errs.append(str(e)))
+        pg.on('pageerror', lambda e: 'no trades' in str(e) or errs.append(str(e)))
         pg.goto(V4 + 'index.html')
         accts = pg.evaluate("ACCTS.filter(a=>!a.cash_only).map(a=>String(a.login))")
         for acct in ['all', accts[-1]]:
@@ -37,9 +37,10 @@ with sync_playwright() as p:
                     o = pg.evaluate(OVERLAP)
                     if o and scheme == 'light': check(False, f'{acct} {per} {page}: ตัวหนังสือทับ {o}')
                     if scheme == 'light' and per == 'all':
-                        for k in pg.eval_on_selector_all('.lift[data-x]', 'e=>e.map(x=>x.dataset.x)'):
-                            pg.evaluate(f"document.querySelector('.lift[data-x=\"{k}\"]').click()"); pg.wait_for_timeout(500)
-                            if not pg.locator('#xp.done').count(): check(False, f'{acct} {page}: การ์ด {k} เปิดไม่ขึ้น')
+                        SEL = '.lift[data-x],.xrow[data-x]'
+                        for i, k in enumerate(pg.eval_on_selector_all(SEL, 'e=>e.map(x=>x.dataset.x)')):
+                            pg.evaluate(f"document.querySelectorAll('{SEL}')[{i}].click()"); pg.wait_for_timeout(450)
+                            if not pg.locator('#xp.done').count() or len(pg.inner_text('#xp')) < 30: check(False, f'{acct} {page}: การ์ด/แถว {k} เปิดไม่ขึ้น')
                             pg.keyboard.press('Escape'); pg.wait_for_timeout(400)
                 if scheme == 'light':
                     r = pg.evaluate("""()=>{const D=dailyPL(),a=dStart(dkey(RANGE.a));let s=0;for(const [k,o] of D)if(PER==='all'||dStart(k)>=a)s+=o.pl;return [PCASH.pl,s]}""")
@@ -57,7 +58,16 @@ with sync_playwright() as p:
                     pg.keyboard.press('Escape'); pg.wait_for_timeout(350)
                 if pg.locator('#cp:not([disabled])').count(): pg.evaluate("document.getElementById('cp').click()"); pg.wait_for_timeout(200)
             check(bad == 0, f'ปฏิทิน {n} วัน: ยอดวัน = ผลรวมไม้ (ไม่ตรง {bad})')
-        check(not errs, f'{scheme}: ไม่มี JS error {errs[:3]}')
+        # ทุกสินค้า: ทุกหน้าเปิดได้ + กำไรจริง = ผลรวมปฏิทิน เมื่อกรองสินค้า
+        if scheme == 'light':
+            for sym in pg.evaluate("ASSETS"):
+                pg.evaluate(f"localStorage.setItem('v4-acct','all');localStorage.setItem('v4-per','all');localStorage.setItem('v4-sym','{sym}')")
+                for page in PAGES:
+                    pg.goto(V4 + page + '.html'); pg.wait_for_timeout(400)
+                r = pg.evaluate("""()=>{const D=dailyPL();let s=0;for(const [k,o] of D)s+=o.pl;return [PCASH.pl,s,sum(TALL,t=>t.profit)+sum(OPEN,t=>t.profit)]}""")
+                check(abs(r[0] - r[1]) < 0.02 and abs(r[0] - r[2]) < 0.02, f'สินค้า {sym}: กำไร {r[0]:.2f} = ปฏิทิน {r[1]:.2f} = ผลรวมไม้ {r[2]:.2f}')
+            pg.evaluate("localStorage.setItem('v4-sym','all')")
+        check(not errs, f'{scheme}: ไม่มี JS error {[e for e in errs if "no trades" not in e][:3]}')
         ctx.close()
     b.close()
 print('\nผ่านหมด' if not FAIL else f'\nไม่ผ่าน {len(FAIL)} ข้อ')

@@ -1,5 +1,5 @@
-﻿"""ดึงแท่งเทียนหลาย TF + ประวัติไม้ + ฝาก/ถอน + MFE/MAE จาก MT5 -> trade_chart.html
-Pull multi-TF candles, trade history, cash flows and MFE/MAE from MT5 -> trade_chart.html
+﻿"""Trade Replay: ดึงประวัติไม้ทุกสินค้า + แท่งเทียนหลาย TF + ฝาก/ถอน + MFE/MAE จาก MT5 -> data.js (หน้าเว็บอยู่ใน v4/)
+Trade Replay: pull every symbol's trade history, multi-TF candles, cash flows and MFE/MAE from MT5 -> data.js (app in v4/)
 
 ตั้งค่าใน config.json (ก๊อปจาก config.example.json) / settings live in config.json
 หลายบัญชี: ใส่ "accounts": [{"login":..,"server":"..","name":".."}] -> หน้าเว็บมี dropdown เลือกบัญชี / รวมทั้งหมด
@@ -8,6 +8,7 @@ Multiple accounts: list them under "accounts" -> the page gets an account picker
 Closed accounts (zero equity, no open trades) are cached in cache/; `--full` forces a fresh pull
 """
 import MetaTrader5 as m, datetime as dt, json, collections, pathlib, time, sys, atexit, re, calendar
+from common import asset_of, windows, fill_ppu, broker_of, fix_cash
 
 HERE = pathlib.Path(__file__).parent
 CACHE = HERE / 'cache'
@@ -30,7 +31,7 @@ utc = lambda ts: dt.datetime.fromtimestamp(ts, dt.UTC)  # ต้อง tz-aware 
 def fail(msg):
     try:
         import ctypes
-        ctypes.windll.user32.MessageBoxW(0, msg, 'MT5 Trade Chart', 0x10)
+        ctypes.windll.user32.MessageBoxW(0, msg, 'Trade Replay', 0x10)
     except Exception:
         pass
     raise SystemExit(msg)
@@ -51,6 +52,10 @@ def eu_dst(u):
 
 def srv_offset(sym):
     """offset เวลาเซิร์ฟเวอร์ (ชม.) จาก tick ล่าสุด, None ถ้า tick ค้างเกินจะเชื่อได้"""
+    # เสาร์-อาทิตย์ (ตลาดปิด ศ. ~21 UTC ถึง อา. ~22 UTC) tick ค้างตั้งแต่คืนศุกร์ -> offset ผิด (เคยได้ UTC-6 ทำเวลาไม้เลื่อน 8 ชม.)
+    u = dt.datetime.now(dt.UTC)
+    if (u.weekday() == 4 and u.hour >= 21) or u.weekday() == 5 or (u.weekday() == 6 and u.hour < 23):
+        return None
     tick = m.symbol_info_tick(sym)
     off = (tick.time - time.time()) / 3600 if tick else 99
     return round(off) if abs(off) <= 14 else None
@@ -73,15 +78,15 @@ def pull(login, server, sym, cash_only=False):
         if all_deals and same >= 3 and open_ids <= {d.position_id for d in all_deals if d.entry == 0}:
             break
         time.sleep(1)
-    # ไม้ทองทุก symbol ในบัญชี (เช่น GOLD# + GOLD24-7#), แท่งเทียนใช้ตัวที่เทรดเยอะสุด
-    cnt = collections.Counter(d.symbol for d in all_deals if d.symbol and ('XAU' in d.symbol.upper() or 'GOLD' in d.symbol.upper()))
-    syms = [sym] if sym else [s for s, _ in cnt.most_common()]
+    # ทุกสินค้าที่เคยเทรดในบัญชีนี้ (deal type 0/1 = buy/sell) · config "symbol" = จำกัดเฉพาะตัวนั้น (แบบเก่า)
+    # cash_only (บัญชีพักเงิน/vault) = ไม่ดึงเป็นไม้ เก็บแค่เงินเข้าออก
+    cnt = collections.Counter(d.symbol for d in all_deals if d.symbol and d.type in (0, 1))
+    syms = [] if cash_only else [sym] if sym else [s for s, _ in cnt.most_common()]
     if not syms and not cash_only:
-        raise Skip('ไม่เจอไม้ทองในบัญชีนี้ / no gold trades found')
-    sym = syms[0] if syms else None  # cash_only (เช่น vault) = ไม่มีไม้ทองก็ได้
+        raise Skip('ไม่เจอไม้ในบัญชีนี้ / no trades found')
+    sym = syms[0] if syms else None  # ตัวที่เทรดเยอะสุด = ใช้หา offset เวลา + แท่งเทียนเต็มช่วง
     for s in syms:
-        if not m.symbol_select(s, True) or m.symbol_info_tick(s) is None:
-            raise Skip(f'ไม่เจอ symbol {s} ใน MT5 / symbol {s} not found')
+        m.symbol_select(s, True)  # symbol ที่โบรกเลิกแล้วก็ยังเก็บไม้ได้ แค่ไม่มีแท่งเทียน/MFE
 
     # หา offset เวลาเซิร์ฟเวอร์ (tick.time เป็นเวลาเซิร์ฟเวอร์) — tick ค้างนาน (บัญชีเก่า) ใช้ค่าสำรอง
     srv_off_h = srv_offset(sym) if sym else None
@@ -96,18 +101,18 @@ def pull(login, server, sym, cash_only=False):
     deals = [d for d in all_deals if d.symbol in syms]
     # ฝาก/ถอน/โอน (deal type 2 = balance)
     cash = [{'t': L(d.time), 'amt': d.profit, 'note': d.comment, 'acct': acct.login} for d in all_deals if d.type == 2]
-    # ไม้ที่ไม่ใช่ทอง (BTC/น้ำมัน/US500 ...) และดีลประเภทอื่น (ค่าธรรมเนียม/ปรับยอด) -> เงินในพอร์ตเปลี่ยนจริง แต่ไม่ใช่ไม้ทอง
-    # ไม่นับรายการพวกนี้ = equity ที่คำนวณเพี้ยนจากของจริง (เคยต่าง $148.65 จาก US500 ของบัญชี x)
+    # ดีลที่ไม่ใช่ไม้ (ปันผล/ค่าธรรมเนียม/ปรับยอด ฯลฯ) + ไม้ของสินค้าที่ไม่ได้ดึง -> เงินในพอร์ตเปลี่ยนจริง แต่ไม่ใช่ไม้
+    # ไม่นับรายการพวกนี้ = equity ที่คำนวณเพี้ยนจากของจริง
     for d in all_deals:
         v = d.profit + d.swap + d.commission + d.fee
-        if d.type != 2 and not (d.symbol and ('GOLD' in d.symbol.upper() or 'XAU' in d.symbol.upper())) and abs(v) >= 0.005:
+        if d.type != 2 and not (d.type in (0, 1) and d.symbol in syms) and abs(v) >= 0.005:
             cash.append({'t': L(d.time), 'amt': round(v, 2), 'note': f'ไม้ {d.symbol}' if d.symbol else f'ดีลประเภท {d.type}', 'acct': acct.login, 'kind': 'other'})
-    if not syms:  # บัญชีพักเงิน: เก็บแค่เงินเข้าออก + ไม้ที่ไม่ใช่ทอง
+    if not syms:  # บัญชีพักเงิน: เก็บแค่เงินเข้าออก
         info = {'login': acct.login, 'server': acct.server, 'balance': acct.balance, 'equity': acct.equity,
                 'csize': 100, 'sym': '', 'first': min([c['t'] for c in cash] or [NOW_LOCAL()]), 'cash_only': True}
         print(f'{acct.login} cash only: {len(cash)} entries')
-        return info, [], cash, {k: [] for k in TFS}
-    csizes = {s: m.symbol_info(s).trade_contract_size for s in syms}
+        return info, [], cash, {}
+    csizes = {s: (lambda i: i.trade_contract_size if i else 1)(m.symbol_info(s)) for s in syms}
     csize = csizes[sym]
     orders = {o.ticket: o for o in m.history_orders_get(H0, H1) or []}
 
@@ -130,6 +135,8 @@ def pull(login, server, sym, cash_only=False):
             xp, _ = vwap(p['out'])
             t.update(exit=xp, t1=L(max(x.time for x in p['out'])), open=False,
                      profit=round(sum(x.profit + x.swap + x.commission + x.fee for x in p['out'] + p['in']), 2),
+                     swap=round(sum(x.swap for x in p['out'] + p['in']), 2),
+                     comm=round(sum(x.commission + x.fee for x in p['out'] + p['in']), 2),  # ค่าคอม+fee (ติดลบ = จ่าย)
                      comment=p['out'][-1].comment)
         trades.append(t)
 
@@ -140,7 +147,7 @@ def pull(login, server, sym, cash_only=False):
         for t in trades:
             if t['id'] == op.identifier:
                 t.update(exit=op.price_current, t1=NOW_LOCAL(), open=True,
-                         profit=round(op.profit + op.swap, 2), sl=op.sl or None, tp=op.tp or None, comment='OPEN')
+                         profit=round(op.profit + op.swap, 2), swap=round(op.swap, 2), sl=op.sl or None, tp=op.tp or None, comment='OPEN')
     for op in [p for p in m.positions_get() or [] if p.symbol in syms]:
         rec = SLLOG.setdefault(f'{acct.login}:{op.identifier}', [])
         val = [op.sl or 0, op.tp or 0]
@@ -168,19 +175,43 @@ def pull(login, server, sym, cash_only=False):
             t['mfe'] = t['mae'] = None; continue
         hi, lo = float(r['high'].max()), float(r['low'].min())
         hi, lo = max(hi, t['entry'], t['exit']), min(lo, t['entry'], t['exit'])
-        t['mfe'] = round(hi - t['entry'] if t['side'] == 'buy' else t['entry'] - lo, 2)
-        t['mae'] = round(t['entry'] - lo if t['side'] == 'buy' else hi - t['entry'], 2)
-
-    first = S(min(t['t0'] for t in trades)) - 5*86400
-    bars = {}
-    for k, tf in TFS.items():
-        rates = m.copy_rates_range(sym, tf, utc(first), utc(time.time() + 86400))
-        bars[k] = [[L(r['time']), float(r['open']), float(r['high']), float(r['low']), float(r['close'])] for r in (rates if rates is not None else [])]
-
+        t['mfe'] = round(hi - t['entry'] if t['side'] == 'buy' else t['entry'] - lo, 5)  # 5 ตำแหน่ง: ค่าเงินขยับทีละ 0.0001
+        t['mae'] = round(t['entry'] - lo if t['side'] == 'buy' else hi - t['entry'], 5)
+    for t in trades:
+        t['asset'] = asset_of(t['sym'])
+    fill_ppu(trades)
+    bars = pull_bars(trades, sym, L, S)
     info = {'login': acct.login, 'server': acct.server, 'balance': acct.balance, 'equity': acct.equity,
-            'csize': csize, 'sym': sym, 'first': min(t['t0'] for t in trades)}
-    print(f'{acct.login} {sym} bars={ {k: len(v) for k, v in bars.items()} } trades={len(trades)} srv_off=UTC{srv_off_h:+d}')
+            'csize': csize, 'sym': sym, 'asset': asset_of(sym), 'first': min(t['t0'] for t in trades)}
+    print(f'{acct.login} {dict(collections.Counter(t["asset"] for t in trades))} bars={ {a: len(b["H1"]) for a, b in bars.items()} } srv_off=UTC{srv_off_h:+d}')
     return info, trades, cash, bars
+
+
+def pull_bars(trades, main_sym, L, S):
+    """แท่งเทียนต่อสินค้า {asset: {M15,H1,H4,D1}}
+    สินค้าหลัก (เทรดเยอะสุด) = ดึงเต็มช่วง · ตัวอื่น = H4/D1 เต็มช่วง แต่ M15/H1 เฉพาะช่วงที่มีไม้ ±3 วัน (ไม่ให้ data.js บวม)
+    ใช้ symbol ที่เทรดเยอะสุดของสินค้านั้นในบัญชีนี้ · symbol ที่โบรกเลิกแล้ว = ไม่มีแท่ง (ไม้ยังอยู่ครบ)"""
+    out, now = {}, time.time() + 86400
+    by = collections.defaultdict(list)
+    for t in trades:
+        by[t['asset']].append(t)
+    for asset, L_ in by.items():
+        s = collections.Counter(t['sym'] for t in L_).most_common(1)[0][0]
+        first = S(min(t['t0'] for t in L_)) - 30 * 86400
+        full = s == main_sym
+        spans = [[first, now]] if full else windows([(S(t['t0']), S(t['t1'])) for t in L_], 3 * 86400) + [[time.time() - 7 * 86400, now]]
+        b = {}
+        for k, tf in TFS.items():
+            rows = {}
+            for a, z in ([[first, now]] if k in ('H4', 'D1') else spans):
+                r = m.copy_rates_range(s, tf, utc(a), utc(min(z, now)))
+                if r is not None:
+                    for x in r[(r['time'] >= a) & (r['time'] <= z)]:
+                        rows[L(x['time'])] = [L(x['time']), float(x['open']), float(x['high']), float(x['low']), float(x['close'])]
+            b[k] = [rows[t] for t in sorted(rows)]
+        if b['H1']:
+            out[asset] = b
+    return out
 
 
 LOG_RE = re.compile(r"(\d\d:\d\d:\d\d)\.\d+\s+Notifications\s+notification 'position (buy|sell) ([\d.]+) (\S+) modified: "
@@ -313,24 +344,29 @@ for r in results:
     r[0]['phase'] = PHASE.get(r[0]['login'])
 # บัญชีเรียงเก่า -> ใหม่, แท่งเทียนช่วงที่ทับกันใช้ของบัญชีที่ใหม่กว่า (symbol ต่างกันเล็กน้อย เช่น Gold# vs GOLD24-7#)
 results.sort(key=lambda r: r[0]['first'])
+for info, tr, _, b in results:  # cache รูปแบบเก่า (แท่งของสินค้าเดียว {M15,H1,..} / ไม้ไม่มี asset, ppu)
+    if 'H1' in b:
+        b2 = {asset_of(info.get('sym')): b} if b.get('H1') else {}
+        b.clear(); b.update(b2)
+    for t in tr:
+        t.setdefault('asset', asset_of(t['sym']))
+    if tr and any('ppu' not in t for t in tr):
+        fill_ppu(tr)
 bars = {}
-for k in TFS:
-    merged = {}
-    for _, _, _, b in results:
-        merged.update({row[0]: row for row in b[k]})
-    bars[k] = [merged[t] for t in sorted(merged)]
+for asset in {a for r in results for a in r[3]}:
+    bars[asset] = {}
+    for k in TFS:
+        merged = {}
+        for _, _, _, b in results:
+            merged.update({row[0]: row for row in b.get(asset, {}).get(k, [])})
+        bars[asset][k] = [merged[t] for t in sorted(merged)]
 trades = sorted((t for r in results for t in r[1]), key=lambda t: t['t0'])
 cash = sorted((c for r in results for c in r[2]), key=lambda c: c['t'])
-for c in cash:  # DIV-/FVA- = ปันผล/ปรับราคาของดัชนี-น้ำมัน -> กำไรขาดทุน ไม่ใช่ฝากถอน (ทำตอนรวม ใช้กับ cache ได้)
-    if (c.get('note') or '').upper().startswith(('DIV-', 'FVA-', 'FEE')):  # + ค่าธรรมเนียม
-        c['kind'] = 'other'
-    # EXP06 / EXP01 (ไม่มีรหัสต่อท้าย) = XM ล้างยอดติดลบเป็น 0 หลังพอร์ตแตก (Negative Balance Protection) ไม่ใช่เงินฝาก
-    # ยืนยัน: ยอดก่อนหน้า −41.59 -> EXP01 0.76 + EXP06 40.83 = 0 พอดี (24/9/25), −67.84 -> 6.89 + 60.95 (30/9/25)
-    if (c.get('note') or '').strip().upper() in ('EXP06', 'EXP01'):
-        c['kind'] = 'other'; c['note'] = 'XM ล้างยอดติดลบ (' + c['note'].strip() + ')'
-    # (MW) เข้า = เงินจากกระเป๋า XM ที่ไม่มีบัญชีไหนโอนเข้าไป = เงินรางวัลที่ XM ให้ (เฉินยืนยัน 13/11/26) -> กำไร ไม่ใช่ทุน
-    elif '(MW)' in (c.get('note') or '').upper() and c['amt'] > 0:
-        c['kind'] = 'other'; c['note'] = 'XM เงินรางวัล (' + c['note'].strip() + ')'
+BROKER = {r[0]['login']: (cfg_b or ('xm' if r[0].get('source') == 'taxreport' else broker_of(r[0].get('server')))) for r in results for cfg_b in [next((a.get('broker') for a in ACCOUNTS if int(a.get('login') or 0) == r[0]['login']), None)]}
+for r in results:
+    r[0]['broker'] = BROKER[r[0]['login']]
+for c in cash:  # กฎเฉพาะโบรก (ทำตอนรวม ใช้กับ cache ได้)
+    fix_cash(c, BROKER.get(c['acct'], 'generic'))
 for t in trades:  # cache เก่ายังใช้ชื่อ 'sl' = SL ตอนเปิด
     if 'sl0o' not in t and not t.get('open') and 'slsrc' not in t:
         t['sl0o'] = t.get('sl')
@@ -347,9 +383,9 @@ accts = [r[0] for r in results]
 built = dt.datetime.now().strftime('%Y-%m-%d %H:%M:%S')
 (HERE / 'data.js').write_text('const BARS=%s;const RAW_TRADES=%s;const RAW_CASH=%s;const ACCTS=%s;const META=%s;const BUILT=%s;const RAW_OTHER=%s;' % (
     json.dumps(bars, separators=(',', ':')), json.dumps(trades), json.dumps([c for c in cash if c.get('kind') != 'other']), json.dumps(accts),
-    json.dumps({'maxLot': MAX_LOT, 'tz': TZ_OUT}), json.dumps(built), json.dumps([c for c in cash if c.get('kind') == 'other'])), encoding='utf-8')
-out = HERE / 'trade_chart.html'
-out.write_text((HERE / 'template.html').read_text(encoding='utf-8'), encoding='utf-8-sig')
+    json.dumps({'maxLot': MAX_LOT, 'tz': TZ_OUT, 'primary': collections.Counter(t['asset'] for t in trades).most_common(1)[0][0] if trades else ''}),
+    json.dumps(built), json.dumps([c for c in cash if c.get('kind') == 'other'])), encoding='utf-8')
+out = HERE / 'v4' / 'index.html'
 (HERE / 'stamp.json').write_text(json.dumps({'built': built}), encoding='utf-8')
 stamp('done', built); DONE.append(1)
 # ขึ้นเว็บ (Cloudflare Pages มีล็อกอิน) ข้างหลัง ถ้าตั้ง "web" ใน config.json / upload to the web in the background
@@ -363,6 +399,6 @@ if skipped:
     print(msg)
     try:
         import ctypes
-        ctypes.windll.user32.MessageBoxW(0, msg, 'MT5 Trade Chart', 0x30)
+        ctypes.windll.user32.MessageBoxW(0, msg, 'Trade Replay', 0x30)
     except Exception:
         pass

@@ -10,7 +10,7 @@ const safeNext = n => (typeof n === 'string' && n.startsWith('/') && !n.startsWi
 
 function page(err, next) {
   const html = `<!doctype html><html lang="th"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
-<title>XAU Trade Replay</title><link rel="icon" href="/v4/icon.png"><link rel="apple-touch-icon" href="/v4/icon.png"><meta name="apple-mobile-web-app-capable" content="yes"><meta name="apple-mobile-web-app-title" content="XAU Replay"><meta name="robots" content="noindex">
+<title>Trade Replay</title><link rel="icon" href="/v4/icon.png"><link rel="apple-touch-icon" href="/v4/icon.png"><meta name="apple-mobile-web-app-capable" content="yes"><meta name="apple-mobile-web-app-title" content="Trade Replay"><meta name="robots" content="noindex">
 <style>:root{--bg:#f5f5f7;--card:#fff;--tx:#1d1d1f;--mute:#6e6e73;--acc:#0071e3;--loss:#e30000}
 @media (prefers-color-scheme:dark){:root{--bg:#000;--card:#1c1c1e;--tx:#f5f5f7;--mute:#a1a1a6;--acc:#2997ff;--loss:#ff453a}}
 *{box-sizing:border-box}body{margin:0;min-height:100vh;display:grid;place-items:center;background:var(--bg);color:var(--tx);font:17px/1.47 -apple-system,"SF Pro Text",Inter,"Noto Sans Thai",sans-serif;-webkit-font-smoothing:antialiased;padding:24px 16px}
@@ -20,7 +20,7 @@ input{width:100%;font:17px inherit;padding:14px 16px;border-radius:14px;border:1
 input:focus{border-color:var(--acc);box-shadow:0 0 0 4px rgba(0,113,227,.18)}
 button{width:100%;margin-top:14px;font:600 17px inherit;padding:14px;border:0;border-radius:99px;background:var(--acc);color:#fff;cursor:pointer}button:active{transform:scale(.98)}
 .e{color:var(--loss);font-size:14px;margin-top:12px}</style></head><body>
-<form method="post" action="/login"><img src="/v4/icon.png" alt=""><h1>XAU Trade Replay</h1><p>ใส่รหัสเพื่อดูพอร์ต</p>
+<form method="post" action="/login"><img src="/v4/icon.png" alt=""><h1>Trade Replay</h1><p>ใส่รหัสเพื่อดูพอร์ต</p>
 <input type="password" name="pw" placeholder="รหัสผ่าน" autocomplete="current-password" autofocus required>
 <input type="hidden" name="next" value="${String(next || '').replace(/"/g, '&quot;')}"><button>เข้า</button>${err ? '<div class="e">รหัสไม่ถูก</div>' : ''}</form></body></html>`;
   return new Response(html, { status: err ? 401 : 200, headers: { 'Content-Type': 'text/html; charset=utf-8', 'Cache-Control': 'no-store', 'X-Robots-Tag': 'noindex', 'X-Login': '1' } });

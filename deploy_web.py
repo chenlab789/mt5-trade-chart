@@ -1,7 +1,7 @@
 ﻿"""อัปโหลดหน้าเว็บ + ข้อมูลล่าสุดขึ้น Cloudflare Pages (มีหน้าล็อกอินกันคนอื่นดู)
 Upload the v4 app + latest data to Cloudflare Pages behind a password (functions/_middleware.js)
 
-ตั้งค่าใน config.json:  "web": {"project": "xau-replay", "branch": "preview"}
+ตั้งค่าใน config.json:  "web": {"project": "trade-replay", "branch": "preview"}
   branch = "preview"  -> ขึ้นลิงก์ทดสอบ preview.<project>.pages.dev
   branch = "main"     -> ขึ้นจริง <project>.pages.dev
 ครั้งแรก: python deploy_web.py --setup   (สร้าง project + ตั้งรหัส)
@@ -14,7 +14,7 @@ if sys.stdout:  # pythonw (รันข้างหลังจาก build) ไ
     sys.stdout.reconfigure(encoding="utf-8", errors="replace")
 cfg = json.loads((HERE / 'config.json').read_text(encoding='utf-8'))
 web = cfg.get('web') or {}
-PROJECT, BRANCH = web.get('project', 'xau-replay'), web.get('branch', 'preview')
+PROJECT, BRANCH = web.get('project', 'trade-replay'), web.get('branch', 'preview')
 STAGE = HERE / 'cache' / 'web'
 LOG = HERE / 'cache' / 'deploy_web.log'
 

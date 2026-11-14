@@ -1,16 +1,8 @@
-# MT5 Trade Chart
+﻿# Trade Replay
 
-ดึงประวัติเทรดทองจาก MetaTrader 5 มาวาดเป็นกล่องบนกราฟแท่งเทียน แบบ position box ใน TradingView แล้วสรุป performance ให้ดูว่าเทรดดีตรงไหน รั่วตรงไหน
+ดึงประวัติเทรดทั้งหมดจาก MetaTrader 5 มาดูย้อนบนกราฟแท่งเทียน พร้อมสถิติ วินัย และเงินเข้า-ออก ให้รู้ว่าเทรดดีตรงไหน รั่วตรงไหน ใช้ได้ทุกสินค้า (ทอง เงิน คริปโต ดัชนี ค่าเงิน) และหลายบัญชีพร้อมกัน
 
-Plot your MetaTrader 5 gold trades as TradingView-style position boxes on a candlestick chart, plus a performance report that shows where you make and leak money.
-
-| Summary · สรุปพอร์ต | All trades · ไม้ทั้งหมด |
-|---|---|
-| ![Summary](docs/overview.png) | ![All trades](docs/trades.png) |
-| **By period · ผลตามช่วงเวลา** | **Habits · นิสัยการเทรด** |
-| ![By period](docs/monthly.png) | ![Habits](docs/discipline.png) |
-
-<sub>ภาพจากพอร์ตจริงในโหมด "% อย่างเดียว" ซ่อนตัวเลขเงินและเลขบัญชี · Real account in "% only" mode, dollar amounts and account numbers hidden.</sub>
+Replay your whole MetaTrader 5 history on candlestick charts, with statistics, discipline checks and cash-flow tracking. Works with any symbol (gold, silver, crypto, indices, FX) and many accounts at once.
 
 [ภาษาไทย](#ภาษาไทย) · [English](#english)
 
@@ -19,121 +11,81 @@ Plot your MetaTrader 5 gold trades as TradingView-style position boxes on a cand
 ## ภาษาไทย
 
 ### ทำอะไรได้บ้าง
-- **4 แท็บ**: สรุปพอร์ต / ไม้ทั้งหมด / ผลตามช่วงเวลา / นิสัยการเทรด
-- **สรุปพอร์ต**: ฝากรวม ถอนรวม เงินในพอร์ต กำไรจริง + กราฟกำไรสะสม ชี้ดูตัวเลขทุกจุด ปักป้ายยอดสูงสุด/ร่วงลึกสุด
-- **ไม้ทั้งหมด**: ลิสต์ไม้ซ้าย กราฟแท่งเทียนขวา ทุกไม้เป็นกล่องจุดเข้าถึงจุดออก สลับ TF 15m / 1H / 4H / 1D เห็น SL, TP, MFE
-- **ผลตามช่วงเวลา**: กำไรรายเดือน ตารางรายเดือน (ศัพท์เป็นภาษาคน) ปฏิทินรายวัน
-- **วันที่ตัวเลขล้วน** ปี/เดือน/วัน เช่น 2026/10/28 14:08
-- **เลือกช่วงเวลาได้**: 7 วัน / 30 วัน / เดือนนี้ / 3 เดือน / 1 ปี / ทั้งหมด
-- **MFE**: ไม้ชนะเก็บกำไรได้กี่ % ของที่ราคาเคยวิ่งให้ และมีกี่ไม้ที่เคยบวกแล้วกลับมาปิดขาดทุน
-- **เช็ควินัย**: lot เกินลิมิต, ถัวขาดทุน, เปิดไม้แก้มือหลังเพิ่งแพ้, ขาดทุนหนักแบบไม่โดน SL, วันที่เทรดถี่เกิน
-- **โหมด % อย่างเดียว**: ซ่อนตัวเลขเงินทั้งหมด ไว้แคปแชร์ให้คนอื่นดู
-- **Export PNG**: รูปการ์ดสรุปผลขนาด 1080×1350 ขนาดโพสต์ IG/FB
-- **2 ภาษา**: ไทย / อังกฤษ
+- **สรุป**: กำไรจริง (คิดจากเงินในพอร์ต หักฝาก/ถอน) กราฟกำไรสะสม ปฏิทินกำไรรายวัน กำไรรายเดือน
+- **ไม้ทั้งหมด**: ทุกไม้เป็นกล่องบนกราฟแท่งเทียน 15m / 1H / 4H / 1D เห็น SL, TP, จุดที่ราคาเคยวิ่งไปไกลสุด (MFE) กดไม้ไหนกราฟสลับไปสินค้านั้นเอง
+- **สถิติ**: ตัวเลขครบแบบรายงาน MT5 (Profit Factor, Sharpe, Sortino, Max DD, Run-up, Swap, ค่าคอม ฯลฯ) **กดทุกแถวได้** เพื่อดูว่าตัวเลขนั้นมาจากไม้ไหน ค่าเฉลี่ยต่อวัน/สัปดาห์/เดือน/ไตรมาส แยกตามสินค้า Buy เทียบ Sell ช่วงเวลา MFE/MAE
+- **วินัย**: ตั้งกฎของตัวเอง (lot สูงสุด, แก้มือหลังแพ้, เติมไม้สวนทาง, ไม่ตัดขาดทุน) แล้วดูว่าไม้ผิดกฎทำเงินหรือเสียเงินเท่าไหร่
+- **เลือกบัญชี / สินค้า / ช่วงเวลา** ได้ที่หัวเว็บ (1 / 3 / 6 / 12 เดือนแบบเดือนปฏิทิน เลื่อนย้อนหลังได้ หรือเลือกวันที่เอง)
+- **ซ่อนยอดเงิน** แสดงเป็น % แทน ไว้แคปให้คนอื่นดู · **Export รูป** สรุปผลขนาดโพสต์
+- **มือถือ**: ขึ้นเว็บส่วนตัวบน Cloudflare Pages แบบมีรหัสผ่าน (ไม่บังคับ)
 
 ### สิ่งที่ต้องมี
-- Windows ที่ลงโปรแกรม **MetaTrader 5** และ login บัญชีไว้ (Python API ของ MT5 ใช้ได้บน Windows เท่านั้น)
-- **Python 3.10 ขึ้นไป**
+- Windows ที่ลง **MetaTrader 5** และ login บัญชีไว้ (ไลบรารี Python ของ MT5 ใช้ได้บน Windows เท่านั้น)
+- **Python 3.10 ขึ้นไป** (ตอนลงติ๊ก "Add python.exe to PATH")
 
-### วิธีติดตั้ง
-```bat
-git clone https://github.com/chenlab789/mt5-trade-chart.git
-cd mt5-trade-chart
-pip install -r requirements.txt
-copy config.example.json config.json
+### ติดตั้ง (ครั้งแรก)
+1. ดาวน์โหลดโปรเจกต์นี้ (Code → Download ZIP) แล้วแตกไฟล์
+2. เปิด MetaTrader 5 แล้ว login บัญชีที่เทรด (ติ๊ก **Save password**)
+3. ดับเบิลคลิก **`setup.bat`** มันจะลงไลบรารี ถามบัญชีที่จะดึง แล้วเปิดแอปให้
+
+หลายบัญชี: login ทุกบัญชีใน MT5 สักครั้ง (ติ๊ก Save password) แล้วใส่เลขบัญชีตอน setup โปรแกรมจะสลับบัญชีให้เองตอนดึงข้อมูล แล้วสลับกลับ ไม่เก็บรหัสผ่าน
+
+### ใช้งาน
+ดับเบิลคลิก **`open_v4.bat`** เปิดแอปทันทีด้วยข้อมูลรอบก่อน แล้วดึงข้อมูลใหม่ข้างหลัง เสร็จแล้วหน้าเว็บโหลดใหม่เอง
+
+- ดึงใหม่ทั้งหมด: `python build.py --full`
+- บัญชีที่ปิดแล้ว (เงิน 0 ไม่มีไม้เปิด) เก็บไว้ใน `cache/` ไม่ต้องดึงซ้ำ
+- อยากให้อัปเดตเองทุกวัน: ตั้ง Task Scheduler ให้รัน `python build.py` ตามเวลาที่ต้องการ
+
+### `config.json`
+`setup.bat` สร้างให้ แก้เองได้
+| ช่อง | ความหมาย |
+|---|---|
+| `accounts` | รายการบัญชี `{"login": 123, "server": "Broker-Server", "name": "ชื่อเล่น"}` · `"cash_only": true` = บัญชีพักเงิน (ไม่มีไม้) · `"broker": "xm"` = บังคับโปรไฟล์โบรก · `"phase": 1` = ใช้เทียบพัฒนาการหลายช่วง |
+| `utc_offset` | เวลาที่แสดง เช่น ไทย = `7` |
+| `max_lot` | lot สูงสุดต่อไม้ เกินนี้ = ผิดกฎ (แก้ทีหลังในหน้าตั้งค่าของแอปก็ได้) |
+| `web` | (ไม่บังคับ) ขึ้นเว็บส่วนตัว ดูหัวข้อด้านล่าง |
+
+### ขึ้นเว็บดูบนมือถือ (ไม่บังคับ)
+ต้องมีบัญชี Cloudflare (ฟรี) และ `npx wrangler login` สักครั้ง แล้วใส่ใน config.json:
+```json
+"web": {"project": "trade-replay", "branch": "preview", "password": "ตั้งรหัสเอง"}
 ```
+ทุกครั้งที่ `build.py` เสร็จจะอัปโหลดให้เอง (หรือรัน `python deploy_web.py`) · `branch` = `main` คือเว็บหลัก อื่นๆ = ลิงก์ preview
 
-### ตั้งค่า `config.json`
-| ช่อง | ใส่อะไร | ถ้าปล่อยว่าง |
-|---|---|---|
-| `login` | เลขบัญชี MT5 ที่เทรดทอง | ใช้บัญชีที่ login อยู่ใน MT5 ตอนนั้น |
-| `server` | ชื่อ server ของบัญชี เช่น `YourBroker-Server` (ดูได้ในหน้าต่าง login ของ MT5) | ต้องใส่ถ้าใส่ `login` |
-| `symbol` | ชื่อทองใน broker ของคุณ เช่น `XAUUSD`, `GOLD#`, `XAUUSDm` | หาเองจากไม้ทองที่เทรดเยอะที่สุด |
-| `utc_offset` | timezone ที่อยากให้แสดง เช่น ไทย = `7` | `7` |
-| `max_lot` | lot สูงสุดต่อไม้ของคุณ ไม้ที่เกินจะโดนติดธง | `0.01` |
-
-ถ้าใส่ `login` ไว้ แล้วตอนรัน MT5 ค้างอยู่บัญชีอื่น สคริปต์จะสลับไปบัญชีที่ตั้งไว้ ดึงข้อมูล แล้วสลับกลับให้เอง ใช้รหัสที่ MT5 จำไว้ ต้อง login บัญชีนั้นใน MT5 สักครั้งและติ๊ก **Save password** ไว้ สคริปต์ไม่เก็บรหัสผ่าน
-
-### วิธีใช้
-ดับเบิลคลิก **`open_chart.bat`** มันจะดึงข้อมูลล่าสุดจาก MT5 แล้วเปิดหน้าเว็บให้
-
-หรือรันเอง:
-```bat
-python build.py
-```
-แล้วเปิดไฟล์ `trade_chart.html` ในเบราว์เซอร์
-
-หน้าเว็บไม่อัปเดตเอง อยากเห็นไม้ใหม่ต้องรันใหม่ ถ้าอยากกดจากเดสก์ท็อป ให้สร้างช็อตคัทไปที่ `open_chart.bat`
-
-### ความหมายตัวเลข
-- **% ในโหมด %** คิดเทียบกับยอดเงินฝากเข้ารวมของบัญชี (คำนวณให้อัตโนมัติ) ไม่ทบต้น
-- **MFE** = ระหว่างถือ ไม้เคยบวกไปไกลสุดแค่ไหน · **MAE** = เคยติดลบลึกสุดแค่ไหน (เป็น % ของราคาทอง)
-- **ไม้เสมอตัว** = ราคาขยับไม่ถึง 0.05% ระหว่างเข้ากับออก
-- **ถัวขาดทุน** = เปิดทิศเดิมเพิ่มที่ราคาแย่กว่าไม้ที่ถืออยู่
-- **แก้มือ** = เปิดไม้ใหม่ภายใน 30 นาทีหลังปิดไม้ขาดทุน
-- **หลุดไม่มีเบรก** = ปิดขาดทุนเกิน 0.5% ของราคาทองโดยไม่ได้โดน SL
+### โบรก
+- ทุกโบรกที่ใช้ MT5 ใช้ได้ ฝาก/ถอนดูจากรายการ balance ของ MT5
+- **XM** มีของเพิ่ม (รู้จักจากชื่อ server เอง): แยกช่องทางฝาก/ถอน (ธนาคาร/คริปโต) ลำดับถอนคืนช่องทาง เงินรางวัล การล้างยอดติดลบ และนำเข้าบัญชีเก่าที่ login ไม่ได้แล้วจาก Tax Report: `python import_taxreport.py <โฟลเดอร์ที่มี taxReport_*.html>` แล้วใส่บัญชีนั้นใน config พร้อม `"source": "taxreport"`
+- ชื่อ symbol ต่างกันแต่ละโบรก/บัญชี (GOLD#, XAUUSDm, US500Cash#) รวมเป็นสินค้าเดียวกันให้เอง
 
 ### ความเป็นส่วนตัว
-ข้อมูลทั้งหมดอยู่ในเครื่องคุณ ไม่มีการส่งไปที่ไหน `trade_chart.html` กับ `config.json` อยู่ใน `.gitignore` แล้ว จะไม่หลุดขึ้น git
+ข้อมูลอยู่ในเครื่องคุณทั้งหมด ไม่ส่งไปไหน ยกเว้นตั้ง `web` เอง (ขึ้น Cloudflare ของคุณเอง มีรหัสผ่าน) · `config.json`, `data.js`, `cache/`, `sl_log.json` อยู่ใน `.gitignore`
 
 ---
 
 ## English
 
 ### Features
-- **4 tabs**: Summary / All trades / By period / Habits.
-- **Summary**: total deposits, withdrawals, equity and real profit, plus a cumulative P/L curve with hover values and peak / deepest-drop markers.
-- **All trades**: trade list on the left, candlestick chart on the right with every trade drawn as an entry-to-exit box (15m / 1H / 4H / 1D), SL, TP and MFE.
-- **By period**: monthly P/L, monthly table in plain language, daily calendar.
-- **Numeric dates** everywhere, e.g. 2026/10/28 14:08.
-- **Period filter**: 7 days / 30 days / this month / 3 months / 1 year / all time.
-- **MFE analysis**: how much of the available move your winners kept, and how many trades were in profit before closing at a loss.
-- **Discipline flags**: oversized lots, averaging down, revenge trades after a loss, large losses closed without hitting SL, overtrading days.
-- **% only mode**: hides every dollar amount so you can share screenshots.
-- **Export PNG**: 1080×1350 summary card, sized for Instagram/Facebook posts.
-- **Thai / English** UI.
+- **Summary**: real P/L (from equity, net of deposits/withdrawals), equity curve, daily P/L calendar, monthly bars
+- **All trades**: every trade drawn as a box on 15m / 1H / 4H / 1D candles with SL, TP and MFE; picking a trade switches the chart to its symbol
+- **Statistics**: the full MT5 report set (Profit Factor, Sharpe, Sortino, Max DD, run-up, swap, commission…), **every row is clickable** to see which trades drive it; per-day/week/month/quarter averages, per-symbol breakdown, Buy vs Sell, sessions, MFE/MAE
+- **Discipline**: set your own rules (max lot, revenge trades, averaging down, no stop loss) and see what rule-breaking trades cost you
+- Account / symbol / period pickers (calendar months with back/forward, or a custom range), hide-money mode, PNG export
+- Optional password-protected mobile site on Cloudflare Pages
 
 ### Requirements
-- Windows with the **MetaTrader 5** terminal installed and logged in (the MT5 Python API is Windows-only)
-- **Python 3.10+**
+Windows with **MetaTrader 5** logged in (the MT5 Python API is Windows-only) and **Python 3.10+**.
 
 ### Install
-```bat
-git clone https://github.com/chenlab789/mt5-trade-chart.git
-cd mt5-trade-chart
-pip install -r requirements.txt
-copy config.example.json config.json
-```
+1. Download this repo (Code → Download ZIP) and unzip it
+2. Open MetaTrader 5 and log in to your trading account (tick **Save password**)
+3. Double-click **`setup.bat`** – it installs the libraries, asks which accounts to track, then opens the app
 
-### Configure `config.json`
-| Field | What to put | If left empty |
-|---|---|---|
-| `login` | Your MT5 account number | Uses whatever account MT5 is logged into |
-| `server` | The account's server name, e.g. `YourBroker-Server` (shown in the MT5 login dialog) | Required when `login` is set |
-| `symbol` | Your broker's gold symbol, e.g. `XAUUSD`, `GOLD#`, `XAUUSDm` | Auto-detects the gold symbol you traded most |
-| `utc_offset` | Display timezone, e.g. `7` for UTC+7 | `7` |
-| `max_lot` | Your max lot size per trade; larger trades get flagged | `0.01` |
+### Use
+Double-click **`open_v4.bat`**: opens instantly with the last data and refreshes in the background. `python build.py --full` re-pulls everything. Schedule `python build.py` in Task Scheduler for automatic updates.
 
-When `login` is set and MT5 is logged into a different account, the script switches to your configured account, pulls the data, and switches back. It uses the password MT5 has saved, so log in to that account once in MT5 with **Save password** ticked. The script never stores passwords.
-
-### Usage
-Double-click **`open_chart.bat`**. It pulls fresh data from MT5 and opens the report.
-
-Or run it yourself:
-```bat
-python build.py
-```
-then open `trade_chart.html` in a browser.
-
-The page is a snapshot and does not update on its own. Re-run to see new trades. For one-click access, create a desktop shortcut to `open_chart.bat`.
-
-### What the numbers mean
-- **% mode** returns are measured against the total amount deposited into the account (calculated automatically), non-compounded.
-- **MFE** = the furthest a trade moved in your favor while open · **MAE** = the furthest it moved against you (as % of gold price)
-- **Breakeven** = price moved less than 0.05% between entry and exit
-- **Averaging down** = added a same-direction trade at a worse price while a position was still open
-- **Revenge** = opened a new trade within 30 minutes of closing a loss
-- **No-brake loss** = closed more than 0.5% of gold price in loss without hitting SL
+### Brokers
+Any MT5 broker works (deposits/withdrawals come from MT5 balance deals). **XM** accounts get extras automatically (detected from the server name): deposit/withdrawal channels, withdrawal-order planning, bonus and negative-balance-reset handling, and importing archived accounts from XM Tax Report HTML files (`python import_taxreport.py <folder>`). Broker-specific symbol names (GOLD#, XAUUSDm, US500Cash#) are merged into one asset.
 
 ### Privacy
-Everything stays on your machine. Nothing is sent anywhere. `trade_chart.html` and `config.json` are in `.gitignore`, so they never get committed.
+Everything stays on your PC unless you configure `web` yourself. `config.json`, `data.js`, `cache/` and `sl_log.json` are git-ignored.
