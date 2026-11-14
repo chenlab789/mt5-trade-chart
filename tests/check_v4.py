@@ -27,7 +27,7 @@ with sync_playwright() as p:
         pg.goto(V4 + 'index.html')
         accts = pg.evaluate("ACCTS.filter(a=>!a.cash_only).map(a=>String(a.login))")
         for acct in ['all', accts[-1]]:
-            for per in ['all', 'd90']:
+            for per in ['all', 'm3']:
                 pg.evaluate(f"localStorage.setItem('v4-acct','{acct}');localStorage.setItem('v4-per','{per}')")
                 for page in PAGES:
                     pg.goto(V4 + page + '.html'); pg.wait_for_timeout(700)

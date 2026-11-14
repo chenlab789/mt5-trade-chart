@@ -10,16 +10,19 @@ const LIVE=ACCTS.find(a=>a.equity>0&&!a.cash_only)||ACCTS.filter(a=>!a.cash_only
 if(!SET.battle)SET.battle=LIVE.login;
 if(!SET.vault){const c={};RAW_CASH.filter(x=>x.acct===SET.battle&&x.amt<0).forEach(x=>{const m=/transfer to\s*(\d+)/i.exec(x.note||'');if(m)c[m[1]]=(c[m[1]]||0)+1});const top=Object.entries(c).sort((a,b)=>b[1]-a[1])[0];SET.vault=top?+top[0]:0}
 let SEL=ls('v4-acct',String(LIVE.login));if(SEL!=='all'&&!ACCTS.some(a=>String(a.login)===SEL))SEL=String(LIVE.login);
-const PERS=[['d30','1 เดือน',30],['d90','3 เดือน',90],['d365','1 ปี',365],['all','ทั้งหมด',0]];
-let PER=ls('v4-per','all');const CF=ls('v4-from',''),CT=ls('v4-to','');if(PER==='custom'?!(CF&&CT):!PERS.some(p=>p[0]===PER))PER='all';
+// ช่วงสำเร็จรูป = นับเป็นเดือนปฏิทิน: 1 เดือน = วันที่ 1 ถึงวันนี้ · 3 เดือน = 2 เดือนก่อนเต็มเดือน + เดือนนี้ถึงวันนี้ ฯลฯ
+// ‹ › เลื่อนย้อนทีละช่วง (v4-off = ย้อนกี่เดือน) ช่วงย้อนหลัง = วันที่ 1 ถึงสิ้นเดือน
+const PERS=[['m1','1 เดือน',1],['m3','3 เดือน',3],['m6','6 เดือน',6],['m12','12 เดือน',12],['all','ทั้งหมด',0]];
+let PER=ls('v4-per','all');PER={d30:'m1',d90:'m3',d365:'m12'}[PER]||PER;const OFF=Math.max(0,+ls('v4-off','0')||0);const CF=ls('v4-from',''),CT=ls('v4-to','');if(PER==='custom'?!(CF&&CT):!PERS.some(p=>p[0]===PER))PER='all';
 const dStart=k=>Date.parse(k+'T00:00:00Z')/1000; // วันที่ YYYY-MM-DD -> วินาที (สเกลเวลาเครื่องเดียวกับไม้)
 const inSel=x=>SEL==='all'||String(x.acct)===SEL,ACC=SEL==='all'?null:+SEL,MAXLOT=SET.maxLot,TZ=+(META.tz??7);
 const ANAME=Object.fromEntries(ACCTS.map(a=>[a.login,a.name||('#'+a.login)])),SELNAME=SEL==='all'?'ทุกบัญชี':ANAME[ACC];
 const NOWT=Math.max(...RAW_TRADES.map(t=>t.t1||t.t0),BARS.H1.length?BARS.H1.at(-1)[0]:0);
 const TALL=RAW_TRADES.filter(t=>!t.open&&inSel(t)).sort((a,b)=>a.t1-b.t1);
 // ช่วงเวลา: ปุ่มสำเร็จรูปนับย้อนจากข้อมูลล่าสุด · เลือกวันที่เอง = ตั้งแต่ 00:00 วันแรก ถึง 24:00 วันสุดท้าย
-const pRange=k=>{const p=PERS.find(x=>x[0]===k);return p[2]?{a:NOWT-p[2]*86400,b:NOWT}:{a:TALL.length?Math.min(TALL[0].t0,...TALL.map(t=>t.t0)):NOWT,b:NOWT}};
-const RANGE=PER==='custom'?{a:dStart(CF),b:dStart(CT)+86400}:pRange(PER);
+const NOWD=new Date((Math.floor(Date.now()/1000)+TZ*3600)*1000),NOWY=NOWD.getUTCFullYear(),NOWM=NOWD.getUTCMonth(),mS=(y,m)=>Date.UTC(y,m,1)/1000;
+const pRange=(k,off=0)=>{const p=PERS.find(x=>x[0]===k);if(p[2]){const e=NOWM-off,a=mS(NOWY,e-p[2]+1);return {a,b:off?mS(NOWY,e+1):Math.max(NOWT,Date.UTC(NOWY,NOWM,NOWD.getUTCDate()+1)/1000)}}return {a:TALL.length?Math.min(TALL[0].t0,...TALL.map(t=>t.t0)):NOWT,b:NOWT}};
+const RANGE=PER==='custom'?{a:dStart(CF),b:dStart(CT)+86400}:pRange(PER,PER==='all'?0:OFF);
 const T=TALL.filter(t=>t.t1>RANGE.a&&t.t1<=RANGE.b),OPEN=RAW_TRADES.filter(t=>t.open&&inSel(t));
 // ----- เตรียมไม้: ทิศ, ระยะวิ่ง, SL/TP, R -----
 // SL มาจาก build.py: sl0 = SL แรกที่รู้ (คิด R), sl = SL สุดท้าย, slsrc = h โดน SL / s จดตอน build / l ประมาณจาก log / o ตอนกดเปิด
@@ -134,7 +137,8 @@ function nav(page,title,right='',opt={}){const P=[['index','สรุป'],['tra
  const menu=[...ACCTS].reverse().map(a=>`<div data-a="${a.login}" class="${String(a.login)===SEL?'on':''}"><span><i class="dd${live(a)?' live':''}"></i>${a.name||a.login}<small>#${a.login}</small></span><b class="num ${cls(net(a))}">${money(net(a))}</b></div>`).join('')+
   `<div data-a="all" class="${SEL==='all'?'on':''}" style="border-top:1px solid var(--sep)"><span><i class="dd" style="background:transparent;border:1.5px solid #86868b"></i>ทุกบัญชีรวมกัน</span><b class="num ${cls(sum(RAW_TRADES.filter(t=>!t.open),t=>t.profit))}">${money(sum(RAW_TRADES.filter(t=>!t.open),t=>t.profit))}</b></div>`;
  const minD=TALL.length?dkey(TALL[0].t0):TODAY;
- const pills=opt.per===false?'':`<span class="rng num" id="rng">${RANGETXT}</span><div class="pills" id="per">${PERS.map(([k,l])=>`<b data-p="${k}" class="${k===PER?'on':''}" title="${rangeTxt(pRange(k))}">${l}</b>`).join('')}<b data-p="custom" class="${PER==='custom'?'on':''}">เลือกวันที่</b></div>`+
+ const STEP=PER[0]==='m',canOld=STEP&&TALL.length&&RANGE.a>TALL[0].t1;
+ const pills=opt.per===false?'':`<span class="rng num${STEP?' st':''}">${STEP?`<i id="pold" class="${canOld?'':'dis'}" title="ช่วงก่อนหน้า">‹</i>`:''}<span id="rng">${RANGETXT}</span>${STEP?`<i id="pnew" class="${OFF?'':'dis'}" title="ช่วงถัดไป">›</i>`:''}</span><div class="pills" id="per">${PERS.map(([k,l])=>`<b data-p="${k}" class="${k===PER?'on':''}" title="${rangeTxt(pRange(k))}">${l}</b>`).join('')}<b data-p="custom" class="${PER==='custom'?'on':''}">เลือกวันที่</b></div>`+
   `<div class="dpop" id="dpop"></div>`;
  document.body.insertAdjacentHTML('afterbegin',`<nav class="gn"><div class="in"><a class="logo" href="index.html"><i><svg viewBox="0 0 24 24"><path d="M4 19V5M4 19h16M8 15V9M12 15V6M16 15v-4"/></svg></i>XAU Trade Replay<span class="pv">v4</span></a>
  <div class="links">${P.map(([f,n])=>`<a href="${f}.html" class="${f===page?'on':''}">${n}</a>`).join('')}</div><div class="sp"></div>
@@ -145,7 +149,8 @@ function nav(page,title,right='',opt={}){const P=[['index','สรุป'],['tra
  document.body.insertAdjacentHTML('beforeend',`<nav class="tabbar">${P.map(([f,n])=>`<a href="${f}.html" class="${f===page?'on':''}"><svg viewBox="0 0 24 24">${TABI[f]}</svg>${n}</a>`).join('')}</nav>`);
  $('#acb').onclick=e=>{e.stopPropagation();$('#am').classList.toggle('on')};document.addEventListener('click',()=>$('#am').classList.remove('on'));
  $$('#am div').forEach(d=>d.onclick=()=>{lset('v4-acct',d.dataset.a);location.hash='';location.reload()});
- if($('#per')){$('#per').onclick=e=>{const b=e.target.closest('b');if(!b)return;if(b.dataset.p==='custom'){e.stopPropagation();const o=$('#dpop').classList.toggle('on');if(o)datePicker.open();return}lset('v4-per',b.dataset.p);location.hash='';location.reload()};
+ if($('#per')){$('#per').onclick=e=>{const b=e.target.closest('b');if(!b)return;if(b.dataset.p==='custom'){e.stopPropagation();const o=$('#dpop').classList.toggle('on');if(o)datePicker.open();return}lset('v4-per',b.dataset.p);lset('v4-off','0');location.hash='';location.reload()};
+  const stp=d=>{lset('v4-off',String(Math.max(0,OFF+d)));location.hash='';location.reload()};if($('#pold'))$('#pold').onclick=()=>{if(canOld)stp(+(PERS.find(p=>p[0]===PER)[2]))};if($('#pnew'))$('#pnew').onclick=()=>{if(OFF)stp(-(PERS.find(p=>p[0]===PER)[2]))};
   $('#per').onmouseover=e=>{const b=e.target.closest('b');if(b&&b.dataset.p!=='custom')$('#rng').textContent=b.title};$('#per').onmouseleave=()=>$('#rng').textContent=RANGETXT;
   $('#dpop').onclick=e=>e.stopPropagation();document.addEventListener('click',()=>$('#dpop').classList.remove('on'));datePicker(minD)}
  $('#setBtn').onclick=openSettings;$('#shareBtn').onclick=openShare;
@@ -179,7 +184,7 @@ function datePicker(minD){const P=$('#dpop'),TD2=['จ','อ','พ','พฤ','�
    else{const s3=new Date(Date.UTC(y,m-2,1));a=key(s3.getUTCFullYear(),s3.getUTCMonth(),1);b=TODAY}
    if(a<minD)a=minD;const o=k2d(b);vy=o.y;vm=o.m-(ONE()?0:1);if(vm<0){vm=11;vy--}draw()});
   $('#dcancel').onclick=()=>P.classList.remove('on');
-  $('#dok').onclick=()=>{lset('v4-from',lo);lset('v4-to',hi);lset('v4-per','custom');location.hash='';location.reload()}}}
+  $('#dok').onclick=()=>{lset('v4-off','0');lset('v4-from',lo);lset('v4-to',hi);lset('v4-per','custom');location.hash='';location.reload()}}}
 // build.py รันข้างหลังตอนเปิดแอป เสร็จแล้ว reload เอง
 if('serviceWorker' in navigator&&location.protocol==='https:')navigator.serviceWorker.register('sw.js').catch(()=>{}); // เปิดเร็ว + ไม่มีเน็ตก็ดูได้
 function poll(){if(location.protocol!=='file:')return; // บนเว็บไม่ต้อง poll (ข้อมูลอัปเดตตอนอัปโหลดใหม่)
