@@ -6,6 +6,10 @@ Replay your whole MetaTrader 5 history on candlestick charts, with statistics, d
 
 [ภาษาไทย](#ภาษาไทย) · [English](#english)
 
+![Trade Replay summary](docs/summary-en.png)
+
+<sub>ภาพทั้งหมดใช้ข้อมูลตัวอย่าง (บัญชี demo บนราคาทองจริง) · Screenshots use sample data on real gold prices.</sub>
+
 ---
 
 ## ภาษาไทย
@@ -17,7 +21,18 @@ Replay your whole MetaTrader 5 history on candlestick charts, with statistics, d
 - **วินัย**: ตั้งกฎของตัวเอง (lot สูงสุด, แก้มือหลังแพ้, เติมไม้สวนทาง, ไม่ตัดขาดทุน) แล้วดูว่าไม้ผิดกฎทำเงินหรือเสียเงินเท่าไหร่
 - **เลือกบัญชี / สินค้า / ช่วงเวลา** ได้ที่หัวเว็บ (1 / 3 / 6 / 12 เดือนแบบเดือนปฏิทิน เลื่อนย้อนหลังได้ หรือเลือกวันที่เอง)
 - **ซ่อนยอดเงิน** แสดงเป็น % แทน ไว้แคปให้คนอื่นดู · **Export รูป** สรุปผลขนาดโพสต์
+- **ไม้ที่เปิดอยู่แบบสด**: ยอดลอย ต้นทุนเฉลี่ย ถ้าโดน SL หมดเสียเท่าไหร่ อัปเดตทุกวินาทีจาก MT5 (ตั้งบัญชีที่ดึงสดในหน้าตั้งค่า ไม่สลับบัญชีให้)
+- **ซ่อนหน้าต่าง MT5** ตอนเปิดโปรแกรม (MT5 ยังทำงานข้างหลัง ปิดโปรแกรมแล้วโผล่กลับ)
+- **ภาษาไทย / English** เลือกได้ในหน้าตั้งค่า
 - **มือถือ**: ขึ้นเว็บส่วนตัวบน Cloudflare Pages แบบมีรหัสผ่าน (ไม่บังคับ)
+
+| สรุป + ไม้ที่เปิดอยู่ | ไม้ทั้งหมดบนกราฟ |
+|---|---|
+| ![สรุป](docs/summary-th.png) | ![ไม้ทั้งหมด](docs/trades-th.png) |
+| **สถิติแบบรายงาน MT5** | **วินัย** |
+| ![สถิติ](docs/stats-th.png) | ![วินัย](docs/discipline-th.png) |
+| **ไม้ที่เปิดอยู่** | **ปฏิทินกำไรรายวัน** |
+| ![ไม้ที่เปิดอยู่](docs/open-trades-th.png) | ![ปฏิทิน](docs/calendar-th.png) |
 
 ### สิ่งที่ต้องมี
 - คอม **Windows** ที่ลงโปรแกรม **MetaTrader 5** (MT4 และแอปมือถือใช้ไม่ได้)
@@ -33,7 +48,7 @@ Replay your whole MetaTrader 5 history on candlestick charts, with statistics, d
 
 ### ใช้งาน
 - ดับเบิลคลิก **Trade Replay** — เห็นข้อมูลรอบก่อนทันที แล้วดึงข้อมูลใหม่ข้างหลัง หน้าจออัปเดตเองเมื่อเสร็จ
-- เพิ่ม/ลบบัญชี, ดึงใหม่ทั้งหมด, **อัปเดตเองทุกวัน** (ตั้ง Task Scheduler ให้), เขตเวลา: ⚙ → บัญชี · ดึงข้อมูลใหม่
+- เพิ่ม/ลบบัญชี, ดึงใหม่ทั้งหมด, บัญชีที่ดึงสด, ซ่อน MT5, ภาษา, เขตเวลา: ⚙ → บัญชี · ดึงข้อมูลใหม่
 - ข้อมูลเก็บที่ `%LOCALAPPDATA%\TradeReplay` · คู่มือในแอป: ⚙ → วิธีใช้
 
 ### สำหรับนักพัฒนา (รันจากโค้ด)
@@ -82,7 +97,18 @@ Replay your whole MetaTrader 5 history on candlestick charts, with statistics, d
 - **Statistics**: the full MT5 report set (Profit Factor, Sharpe, Sortino, Max DD, run-up, swap, commission…), **every row is clickable** to see which trades drive it; per-day/week/month/quarter averages, per-symbol breakdown, Buy vs Sell, sessions, MFE/MAE
 - **Discipline**: set your own rules (max lot, revenge trades, averaging down, no stop loss) and see what rule-breaking trades cost you
 - Account / symbol / period pickers (calendar months with back/forward, or a custom range), hide-money mode, PNG export
+- **Live open trades**: floating P/L, average cost and the loss if every SL hits, updated every second from MT5 (pick the live account in Settings; the app never switches accounts for it)
+- **Hide the MT5 window** while the app is open (MT5 keeps running; it comes back when you close the app)
+- **Thai / English** UI, switch in Settings
 - Optional password-protected mobile site on Cloudflare Pages
+
+| Summary + open trades | Every trade on the chart |
+|---|---|
+| ![Summary](docs/summary-en.png) | ![All trades](docs/trades-en.png) |
+| **MT5-style statistics** | **Discipline** |
+| ![Stats](docs/stats-en.png) | ![Discipline](docs/discipline-en.png) |
+| **Open trades** | **Daily P/L calendar** |
+| ![Open trades](docs/open-trades-en.png) | ![Calendar](docs/calendar-en.png) |
 
 ### Requirements
 A **Windows** PC with **MetaTrader 5** (MT4 and the mobile apps are not supported).

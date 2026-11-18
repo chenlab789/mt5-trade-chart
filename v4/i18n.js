@@ -14,7 +14,7 @@ const I18N_EN={"XM ให้ถอนกลับช่องทางที่�
  function conv(s){
   if(!TH.test(s))return s;
   var t=s.trim();if(D[t]!=null)return s.replace(t,D[t]);
-  var o=s.replace(RE,function(m){return M+D[m]+M});
+  var o=s.replace(RE,function(m,i,str){if(/^[0-9]/.test(m)&&i>0&&/[0-9.,]/.test(str[i-1]))return m;return M+D[m]+M}); // คีย์ที่ขึ้นต้นด้วยเลข ("1 ชม.") ห้ามกินหลักท้ายของเลขอื่น (32.1 ชม.)
   if(TH.test(o))o=o.replace(/[฀-๿]+\.?/g,function(w){var r=D[w];if(r==null)r=D[w.replace(/\.$/,'')];return r!=null?M+r+M:w});
   // ตัวไทยไม่เว้นวรรค -> คำแปลที่มาต่อกัน/ติดตัวเลข ต้องเติมช่องว่าง
   return o.replace(/\u0001+/g,function(x,i,str){var b=str[i-1],a=str[i+x.length];return b&&a&&W.test(b)&&WA.test(a)?' ':''});
