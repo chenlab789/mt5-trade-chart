@@ -1,5 +1,5 @@
 <!doctype html><html lang="th"><head><meta charset="utf-8"><script>/* ธีม: auto ตามเครื่อง / light / dark (ตั้งค่า) — ใส่ใน head กันจอขาววาบ */(function(){var t='auto';try{t=localStorage.getItem('v4-theme')||'auto'}catch(e){}var r=document.documentElement,mq=matchMedia('(prefers-color-scheme: dark)');function ap(){var d=t==='dark'||(t!=='light'&&mq.matches);r.classList.toggle('dk',d);if(t!=='auto')r.dataset.theme=t;else delete r.dataset.theme;var m=document.querySelector('meta[name=theme-color]');if(m)m.content=d?'#000000':'#f5f5f7'}ap();mq.addEventListener&&mq.addEventListener('change',ap);window.THEME=t;window.ISDARK=function(){return r.classList.contains('dk')}})();</script><link rel="icon" type="image/png" href="icon.png"><link rel="apple-touch-icon" href="icon.png"><link rel="manifest" href="manifest.webmanifest"><meta name="apple-mobile-web-app-capable" content="yes"><meta name="mobile-web-app-capable" content="yes"><meta name="apple-mobile-web-app-status-bar-style" content="default"><meta name="apple-mobile-web-app-title" content="Trade Replay"><meta name="theme-color" content="#f5f5f7"><meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover"><title>สรุป — Trade Replay</title>
-<link rel="stylesheet" href="style.css">
+<link rel="stylesheet" href="style.css"><script src="i18n.js"></script>
 <style>
 .lg div{margin-bottom:14px}.lg small{font-size:13px}.lg b{font-size:26px;letter-spacing:-.02em;display:block}
 .cal{display:grid;grid-template-columns:repeat(7,1fr);gap:6px;margin-top:16px}.cal span{font-size:11px;color:var(--mute2);text-align:center}
@@ -18,10 +18,18 @@
 .cs{display:flex;flex-direction:column;gap:14px}.cs .k small{display:block;font-size:13px;color:var(--mute)}.cs .k b{font-size:28px;letter-spacing:-.02em}
 .ctip{position:absolute;z-index:6;display:none;pointer-events:none;background:rgba(255,255,255,.97);border:1px solid var(--sep);border-radius:12px;padding:9px 12px;font-size:13px;line-height:1.6;box-shadow:0 12px 30px rgba(0,0,0,.14);white-space:nowrap}
 @media(max-width:1000px){.calw{grid-template-columns:1fr}.cd{height:62px}.cd .am{font-size:12.5px}}
+.osum{display:flex;gap:40px;flex-wrap:wrap;padding-bottom:18px;border-bottom:1px solid var(--sep)}.osum small{display:block;font-size:13px;color:var(--mute)}.osum b{font-size:30px;letter-spacing:-.02em}.osum .w8{font-size:13px;color:#c4343a;margin-top:2px}
+.orow{display:grid;grid-template-columns:1fr auto;gap:4px 20px;padding:16px 0;border-bottom:1px solid var(--sep)}.orow:last-child{border-bottom:0}
+.orow .hd{display:flex;align-items:center;flex-wrap:wrap;gap:2px 0;font-size:15px}.orow .hd .m{font-size:13px;margin-left:8px}
+.orow .px{font-size:20px;font-weight:600;letter-spacing:-.01em;margin-top:4px}.orow .px i{font-style:normal;font-size:14px;margin-left:8px}
+.orow .pl{grid-row:span 2;align-self:center;text-align:right;font-size:30px;font-weight:700;letter-spacing:-.02em}
+.orow .lv{display:flex;gap:18px;flex-wrap:wrap;font-size:13px;color:var(--mute);margin-top:6px}.orow .lv b{color:var(--tx);font-weight:600}
+@media(max-width:700px){#bento .v{font-size:clamp(20px,5.6vw,30px)!important}.osum{gap:16px 24px}.osum b{font-size:24px}.orow{grid-template-columns:1fr}.orow .pl{grid-row:auto;text-align:left;font-size:26px}.orow .px{font-size:17px}}
 .kv{display:flex;justify-content:space-between;align-items:baseline;margin-top:10px}.kv b{font-size:22px;letter-spacing:-.02em}
 </style><link rel="stylesheet" href="mobile.css"><link rel="stylesheet" href="dark.css"></head><body>
 <div class="in">
  <div class="hero rv"><div class="eyebrow" id="ey"></div><div class="h1 num w" id="net"></div><p class="lead" id="lead"></p></div>
+ <section class="s" id="opensec" style="display:none"><h2 class="st">เปิดอยู่ตอนนี้. <span id="opensub"></span></h2><div class="b" id="openc" style="padding:22px 28px 10px"></div></section>
  <div class="card chartcard rv"><div class="ch-top"><div><div class="bt" style="font-size:19px">กำไรสะสม</div><div class="m" style="font-size:14px">ชี้กราฟเพื่อดูแต่ละไม้ · กดเพื่อเปิดไม้นั้น</div></div><div class="seg" id="eqx"><b data-x="trade">ต่อไม้</b><b data-x="time">ตามเวลา</b></div></div>
   <div id="eq"></div><div class="xax num" id="xax"></div><div id="eqlg" class="eqlg"><span><i style="background:#34c759"></i>ฝาก</span><span><i style="background:#ff3b30"></i>ถอน</span><span><i style="background:#af52de"></i>โยก vault</span></div></div>
 
@@ -30,7 +38,7 @@
  <section class="s"><h2 class="st rv">กำไรรายวัน. <span>คิดจากเงินในพอร์ตจริง รวมไม้ที่ยังไม่ปิด</span></h2><div class="b rv" id="calcard" style="padding:26px 28px 24px"></div></section>
  <section class="s"><h2 class="st rv">ไม้ล่าสุด. <span>กดแถวเพื่อดูบนกราฟ</span></h2>
   <div class="b rv" style="padding:14px 28px 22px"><table class="num"><thead><tr><th>ฝั่ง · ราคา</th><th>เปิด</th><th>ถือ</th><th>lot</th><th>ผิดกฎ</th><th>กำไร/ขาดทุน</th></tr></thead><tbody id="rec"></tbody></table><a class="more" href="trades.html" style="margin-top:14px">ดูทั้งหมด ${T.length} ไม้</a></div></section>
- <footer id="ft">ข้อมูลจริงจาก MT5 · ตัวเลขทั้งหมดคิดจากไม้ที่ปิดแล้ว · พรีวิว v4</footer></div>
+ <footer id="ft">ข้อมูลจริงจาก MT5 · ตัวเลขทั้งหมดคิดจากไม้ที่ปิดแล้ว</footer></div>
 <script src="../data.js"></script><script src="app.js"></script><script src="detail.js"></script>
 <script>
 nav('index','สรุป');

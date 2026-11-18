@@ -49,7 +49,7 @@ if '--build' in sys.argv:
     if sys.stdout is not None and hasattr(sys.stdout, 'buffer'):
         sys.stdout = io.TextIOWrapper(sys.stdout.buffer, encoding='utf-8', errors='replace', line_buffering=True)
         sys.stderr = sys.stdout
-    sys.argv = [str(CODE / 'build.py')] + [a for a in sys.argv[1:] if a == '--full']
+    sys.argv = [str(CODE / 'build.py')] + [a for a in sys.argv[1:] if a in ('--full', '--nodeploy') or a.startswith('--only=')]
     runpy.run_path(str(CODE / 'build.py'), run_name='__main__')
     sys.exit(0)
 
@@ -147,12 +147,12 @@ def mt5_scan():
 BUILD = {'running': False, 'lines': [], 'progress': None, 'rc': None, 'started': None, 'ended': None}
 
 
-def build_cmd(full=False):
+def build_cmd(full=False, only=0, nodeploy=False):
     base = [sys.executable, '--build'] if FROZEN else [sys.executable, str(CODE / 'app.py'), '--build']
-    return base + (['--full'] if full else [])
+    return base + (['--full'] if full else []) + ([f'--only={only}'] if only else []) + (['--nodeploy'] if nodeploy else [])
 
 
-def start_build(full=False):
+def start_build(full=False, only=0, nodeploy=False):
     if BUILD['running']:
         return False
     mt5_release()
@@ -161,7 +161,7 @@ def start_build(full=False):
 
     def run():
         try:
-            p = subprocess.Popen(build_cmd(full), cwd=str(CODE), env=env, stdout=subprocess.PIPE, stderr=subprocess.STDOUT,
+            p = subprocess.Popen(build_cmd(full, only, nodeploy), cwd=str(CODE), env=env, stdout=subprocess.PIPE, stderr=subprocess.STDOUT,
                                  text=True, encoding='utf-8', errors='replace', creationflags=getattr(subprocess, 'CREATE_NO_WINDOW', 0))
             for ln in p.stdout:
                 ln = ln.rstrip()
@@ -177,6 +177,140 @@ def start_build(full=False):
         log('build rc', BUILD['rc'], *BUILD['lines'][-3:])
     threading.Thread(target=run, daemon=True).start()
     return True
+
+
+# ---------- ซ่อนหน้าต่าง MT5 (config "hide_mt5", ค่าเริ่ม = ซ่อน) ----------
+# MT5 ต้องเปิดอยู่ถึงดึงข้อมูลได้ แต่ไม่ต้องเห็น: ซ่อนตอนแอปเปิด (MT5 เปิดทีหลังก็ซ่อนตาม) · ปิดแอป = โชว์กลับ
+MT5W = {'hid': set()}
+
+
+def mt5_windows():
+    """หน้าต่างหลักของ terminal64.exe (class MetaQuotes::MetaTrader::5.00)"""
+    import ctypes
+    from ctypes import wintypes
+    u, k = ctypes.windll.user32, ctypes.windll.kernel32
+    out = []
+    @ctypes.WINFUNCTYPE(wintypes.BOOL, wintypes.HWND, wintypes.LPARAM)
+    def cb(h, _):
+        cn = ctypes.create_unicode_buffer(64); u.GetClassNameW(h, cn, 64)
+        if cn.value != 'MetaQuotes::MetaTrader::5.00':  # หน้าต่างหลักของ MT5 เท่านั้น
+            return True
+        pid = wintypes.DWORD(); u.GetWindowThreadProcessId(h, ctypes.byref(pid))
+        ph = k.OpenProcess(0x1000, False, pid.value)  # QUERY_LIMITED_INFORMATION
+        if ph:
+            buf = ctypes.create_unicode_buffer(520); n = wintypes.DWORD(520)
+            if k.QueryFullProcessImageNameW(ph, 0, buf, ctypes.byref(n)) and buf.value.lower().endswith('terminal64.exe'):
+                out.append(h)
+            k.CloseHandle(ph)
+        return True
+    u.EnumWindows(cb, 0)
+    return out
+
+
+def mt5_hide(hide):
+    """hide=True ซ่อนทุกหน้าต่างหลักของ MT5 ที่ยังโชว์อยู่ · False = โชว์ตัวที่เราซ่อนไว้กลับ"""
+    try:
+        import ctypes
+        u = ctypes.windll.user32
+        if hide:
+            for h in mt5_windows():
+                if u.IsWindowVisible(h):
+                    u.ShowWindow(h, 0); MT5W['hid'].add(h)
+        else:  # โชว์ทุกหน้าต่างหลักที่ถูกซ่อน (รวมที่ค้างจากรอบก่อนที่แอปถูกปิดกะทันหัน)
+            for h in mt5_windows():
+                if not u.IsWindowVisible(h):
+                    u.ShowWindow(h, 5)
+            MT5W['hid'].clear()
+    except Exception as e:
+        log('mt5_hide', repr(e))
+
+
+def want_hide():
+    return bool(cfg_load().get('hide_mt5', True))
+
+
+def watch_cmd():
+    pid = str(os.getpid())
+    return [sys.executable, '--watch', pid] if FROZEN else [sys.executable, str(CODE / 'app.py'), '--watch', pid]
+
+
+def watch(pid):
+    """ตัวเฝ้า (โปรเซสแยก): รอแอปตัวหลักปิด/แครช/โดน kill แล้วโชว์ MT5 กลับ ไม่ให้ซ่อนค้าง"""
+    import ctypes
+    k = ctypes.windll.kernel32
+    h = k.OpenProcess(0x100000, False, pid)  # SYNCHRONIZE
+    if h:
+        k.WaitForSingleObject(h, 0xFFFFFFFF); k.CloseHandle(h)
+    time.sleep(1)
+    mt5_hide(False)
+
+
+def recover_switch():
+    """ดึงข้อมูลรอบก่อนตายกลางคันตอนสลับบัญชี -> สลับ MT5 กลับบัญชีเดิม (ไฟล์ switching.json ที่ build.py จดไว้)"""
+    f = DATA / 'switching.json'
+    if not f.exists():
+        return
+    try:
+        o = json.loads(f.read_text(encoding='utf-8'))
+        import MetaTrader5 as m
+        with MT:
+            if m.initialize(timeout=30000):
+                a = m.account_info()
+                if a is None or a.login != int(o['login']):
+                    ok = m.login(int(o['login']), server=o['server'])
+                    log('recover switch ->', o['login'], ok)
+                m.shutdown()
+        f.unlink(missing_ok=True)
+    except Exception as e:
+        log('recover_switch', repr(e))
+
+
+# ---------- ข้อมูลสด (เฉพาะบัญชี config "live_login") ----------
+# ทุก 1 วิ ตอนมีหน้าเปิดอยู่: อ่านไม้ที่เปิด + equity ของบัญชีที่ login อยู่ (อ่านอย่างเดียว ไม่สลับบัญชี)
+# ไม้เปิด/ปิด/ลาก SL-TP/ปิดบางส่วน -> ดึงเฉพาะบัญชีนี้ (build --only) แล้วหน้าเว็บ reload เองผ่าน stamp
+LIVE = {'ok': False, 'why': 'off'}
+
+
+def live_read(lg):
+    st = mt5_status()
+    if not st.get('ok'):
+        return {'ok': False, 'why': 'mt5', 'msg': st.get('msg')}
+    if st['account']['login'] != lg:
+        return {'ok': False, 'why': 'other', 'login': lg, 'cur': st['account']['login']}
+    import MetaTrader5 as m
+    with MT:
+        a, ps = m.account_info(), m.positions_get() or ()
+    if a is None:
+        return {'ok': False, 'why': 'mt5'}
+    return {'ok': True, 'login': lg, 'at': time.time(), 'balance': a.balance, 'equity': a.equity, 'currency': a.currency,
+            'open': [{'id': p.identifier, 'sym': p.symbol, 'side': 'buy' if p.type == 0 else 'sell', 'vol': p.volume, 'entry': p.price_open,
+                      'price': p.price_current, 'profit': round(p.profit + p.swap, 2), 'sl': p.sl or None, 'tp': p.tp or None} for p in ps]}
+
+
+def live_loop():
+    last = None
+    while True:
+        time.sleep(1)
+        if want_hide():  # MT5 เปิดทีหลัง / ดึงข้อมูลแล้วเด้งขึ้นมา -> ซ่อนตาม
+            mt5_hide(True)
+        try:
+            lg = int(cfg_load().get('live_login') or 0)
+            if not lg:
+                LIVE.clear(); LIVE.update(ok=False, why='off'); last = None; continue
+            if BUILD['running'] or time.time() - LAST_HIT[0] > 30:  # กำลังดึง (MT5 ถูกใช้อยู่) / ไม่มีหน้าเปิด = พัก
+                continue
+            r = live_read(lg)
+            LIVE.clear(); LIVE.update(r)
+            if not r['ok']:
+                continue
+            sig = sorted((p['id'], p['vol'], p['sl'], p['tp']) for p in r['open'])
+            if last is not None and sig != last:
+                log('live change -> build only', lg)
+                if not start_build(only=lg, nodeploy=True):
+                    continue  # ดึงค้างอยู่ รอบหน้าลองใหม่
+            last = sig
+        except Exception as e:
+            LIVE.clear(); LIVE.update(ok=False, why='error', msg=str(e)[:200])
 
 
 # ---------- อัปเดตอัตโนมัติ (Task Scheduler ของ Windows) ----------
@@ -284,6 +418,10 @@ TYPES = {'.html': 'text/html; charset=utf-8', '.js': 'application/javascript; ch
 LAST_HIT = [time.time()]
 
 
+class Srv(ThreadingHTTPServer):
+    allow_reuse_address = False  # Windows: SO_REUSEADDR ให้ 2 โปรแกรมจองพอร์ตเดียวกันได้ (คำขอสุ่มไปตัวไหนก็ได้) -> ปิด ให้ขยับพอร์ต
+
+
 class H(BaseHTTPRequestHandler):
     def log_message(self, *a):
         pass
@@ -306,9 +444,16 @@ class H(BaseHTTPRequestHandler):
         except Exception:
             return {}
 
+    def cross_site(self):
+        """คำขอจากเว็บอื่น (เช่นเว็บที่เปิดใน Chrome ฝังสคริปต์ 127.0.0.1/data.js) = ห้ามอ่านข้อมูลพอร์ต
+        เบราว์เซอร์ส่ง Sec-Fetch-Site มาเสมอ · ไม่มี header (curl/โปรแกรมในเครื่อง) = ปล่อย"""
+        return self.headers.get('Sec-Fetch-Site', 'same-origin') not in ('same-origin', 'none')
+
     def do_GET(self):
-        LAST_HIT[0] = time.time()
         path = self.path.split('?')[0]
+        if (path.startswith('/api/') or path.endswith('.js') and not path.startswith('/v4/')) and self.cross_site():
+            return self.send(403, {'error': 'cross-site'})
+        LAST_HIT[0] = time.time()
         if path == '/':
             c = cfg_load()
             dest = '/v4/index.html' if c.get('accounts') and (DATA / 'data.js').exists() else '/v4/setup.html'
@@ -342,6 +487,8 @@ class H(BaseHTTPRequestHandler):
             return self.send(200, {'app': 'trade-replay', 'ok': True, 'version': VERSION})
         if p == 'live':  # ข้อมูลสดมีแค่บนเว็บ (Cloudflare) · ในโปรแกรมตอบว่าง ไม่ให้ขึ้น 404
             return self.send(200, '', TYPES['.js'])
+        if p == 'live.json':  # ข้อมูลสดในโปรแกรม (live_loop) · หน้าเว็บ poll ทุก 1 วิ
+            return self.send(200, {**LIVE, 'mt5hide': want_hide()})
         if p == 'version':
             return self.send(200, check_update())
         if p == 'diag':
@@ -350,7 +497,7 @@ class H(BaseHTTPRequestHandler):
             c = cfg_load()
             st = {'accounts': c.get('accounts') or [], 'hasData': (DATA / 'data.js').exists(), 'dataDir': str(DATA),
                   'settings': {'utc_offset': c.get('utc_offset', round(-time.timezone / 3600, 1)), 'max_lot': c.get('max_lot', 0.01),
-                               'auto_build': c.get('auto_build', True)},
+                               'auto_build': c.get('auto_build', True), 'live_login': int(c.get('live_login') or 0), 'hide_mt5': want_hide()},
                   'version': VERSION, 'frozen': FROZEN,
                   'build': {k: BUILD[k] for k in ('running', 'progress', 'rc', 'started', 'ended')} | {'tail': BUILD['lines'][-12:]},
                   'mt5': {'ok': None, 'msg': 'กำลังดึงข้อมูล…'} if BUILD['running'] else mt5_status()}
@@ -360,14 +507,17 @@ class H(BaseHTTPRequestHandler):
         if p == 'accounts/scan':
             st = mt5_status() if not BUILD['running'] else {'ok': False}
             cur = st['account'] if st.get('ok') else None
-            have = {int(x.get('login') or 0) for x in (cfg_load().get('accounts') or [])}
+            saved = {int(x.get('login') or 0): x.get('name') or '' for x in (cfg_load().get('accounts') or [])}
+            have = set(saved)
             L = mt5_scan()
             if cur and not any(x['login'] == cur['login'] for x in L):
                 L.insert(0, {'login': cur['login'], 'server': cur['server'], 'used': time.time()})
             for x in L:
                 x['added'] = x['login'] in have
+                if saved.get(x['login']):  # ชื่อที่ตั้งในโปรแกรมก่อนชื่อเจ้าของบัญชีจาก MT5
+                    x['name'] = saved[x['login']]
                 x['current'] = bool(cur and x['login'] == cur['login'])
-                if x['current']:
+                if x['current'] and not saved.get(x['login']):
                     x['name'] = cur['name']
             L.sort(key=lambda x: not x['current'])  # บัญชีที่ login อยู่ขึ้นก่อน
             return self.send(200, {'accounts': L})
@@ -419,13 +569,26 @@ class H(BaseHTTPRequestHandler):
                 c['max_lot'] = max(0.01, float(b['max_lot']))
             if 'auto_build' in b:
                 c['auto_build'] = bool(b['auto_build'])
+            if 'live_login' in b:
+                c['live_login'] = int(b['live_login'] or 0)
             cfg_save(c)
             return self.send(200, {'ok': True})
         if p == 'build':
             if not accts:
                 return self.send(400, {'error': 'ยังไม่มีบัญชี — เพิ่มบัญชีก่อน'})
-            ok = start_build(bool(b.get('full')) or not (DATA / 'data.js').exists())
+            full = bool(b.get('full')) or not (DATA / 'data.js').exists()
+            lg = int(c.get('live_login') or 0)
+            st = mt5_status() if lg and not BUILD['running'] else {}
+            on_live = bool(st.get('ok') and st['account']['login'] == lg)
+            if b.get('full') and on_live and (LIVE.get('open') or []):  # ดึงใหม่ทั้งหมด = สลับบัญชี -> ไม่ให้ทำตอนมีไม้เปิด
+                return self.send(409, {'error': f'มีไม้เปิดอยู่ {len(LIVE["open"])} ไม้ — "ดึงใหม่ทั้งหมด" ต้องสลับบัญชีใน MT5 รอปิดไม้ก่อน หรือกด "ดึงข้อมูลใหม่" (ดึงแค่บัญชีนี้)'})
+            ok = start_build(full, only=lg if on_live and not b.get('full') else 0)
             return self.send(200, {'ok': ok, 'running': True})
+        if p == 'mt5win':  # ปุ่มซ่อน/แสดง MT5 (จำไว้ใน config)
+            c['hide_mt5'] = bool(b.get('hide'))
+            cfg_save(c)
+            mt5_hide(c['hide_mt5'])
+            return self.send(200, {'ok': True, 'hide': c['hide_mt5']})
         if p == 'schedule':
             return self.send(200, sched_set(bool(b.get('on')), b.get('at') or '07:10'))
         if p == 'uninstall':  # ลบตัวอัปเดตอัตโนมัติ + ข้อมูลทั้งหมด (+ ตัว exe) แล้วปิดโปรแกรม
@@ -560,7 +723,7 @@ def main():
     srv = None
     for p in PORTS:
         try:
-            srv = ThreadingHTTPServer(('127.0.0.1', p), H)
+            srv = Srv(('127.0.0.1', p), H)
             PORT = p
             break
         except OSError:
@@ -576,15 +739,28 @@ def main():
     PORT_FILE.write_text(str(PORT))
     import atexit
     atexit.register(lambda: PORT_FILE.unlink(missing_ok=True))
+    atexit.register(lambda: mt5_hide(False))  # ปิดแอปทางไหนก็ตาม = MT5 โผล่กลับ
+    recover_switch()
+    try:  # ตัวเฝ้า: แอปตายแบบไหนก็ตาม MT5 โผล่กลับ
+        subprocess.Popen(watch_cmd(), cwd=str(CODE), creationflags=getattr(subprocess, 'CREATE_NO_WINDOW', 0) | getattr(subprocess, 'DETACHED_PROCESS', 0))
+    except Exception as e:
+        log('watch spawn', repr(e))
+    if want_hide():
+        mt5_hide(True)
     log('start', DATA, 'frozen' if FROZEN else 'dev')
     c = cfg_load()
     if c.get('accounts') and (DATA / 'data.js').exists() and c.get('auto_build', True):
-        start_build()  # เปิดด้วยข้อมูลรอบก่อนทันที แล้วดึงใหม่ข้างหลัง (หน้าเว็บ reload เองเมื่อเสร็จ)
+        # เปิดด้วยข้อมูลรอบก่อนทันที แล้วดึงใหม่ข้างหลัง (หน้าเว็บ reload เองเมื่อเสร็จ)
+        # MT5 อยู่บัญชีสด (live_login) = ดึงแค่บัญชีนี้ ไม่สลับบัญชีระหว่างเทรด · อยู่บัญชีอื่น = ดึงทุกบัญชีตามปกติ
+        lg = int(c.get('live_login') or 0)
+        st = mt5_status() if lg else {}
+        start_build(only=lg if st.get('ok') and st['account']['login'] == lg else 0)
+    threading.Thread(target=live_loop, daemon=True).start()
     threading.Thread(target=srv.serve_forever, daemon=True).start()
     if run_window(url):  # ปิดหน้าต่าง = ปิดโปรแกรม (ถ้ายังดึงข้อมูลอยู่ รอให้เสร็จก่อน)
         while BUILD['running']:
             time.sleep(1)
-        srv.shutdown(); mt5_release(); PORT_FILE.unlink(missing_ok=True); log('window closed'); return
+        srv.shutdown(); mt5_release(); mt5_hide(False); PORT_FILE.unlink(missing_ok=True); log('window closed'); return
     open_ui(url)
     # ปิดตัวเองเมื่อไม่มีหน้าเว็บเปิดอยู่ 3 นาที (หน้าเว็บ ping ทุก 30 วิ) และไม่ได้ดึงข้อมูลค้าง
     while True:
@@ -596,4 +772,7 @@ def main():
 
 
 if __name__ == '__main__':
-    main()
+    if '--watch' in sys.argv:
+        watch(int(sys.argv[sys.argv.index('--watch') + 1]))
+    else:
+        main()

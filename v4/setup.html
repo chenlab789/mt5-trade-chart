@@ -1,6 +1,6 @@
 <!doctype html><html lang="th"><head><meta charset="utf-8"><script>/* ธีม: auto ตามเครื่อง / light / dark */(function(){var t='auto';try{t=localStorage.getItem('v4-theme')||'auto'}catch(e){}var r=document.documentElement,mq=matchMedia('(prefers-color-scheme: dark)');function ap(){var d=t==='dark'||(t!=='light'&&mq.matches);r.classList.toggle('dk',d);if(t!=='auto')r.dataset.theme=t;else delete r.dataset.theme}ap();mq.addEventListener&&mq.addEventListener('change',ap)})();</script>
 <link rel="icon" type="image/png" href="icon.png"><meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover"><title>บัญชีและข้อมูล — Trade Replay</title>
-<link rel="stylesheet" href="style.css">
+<link rel="stylesheet" href="style.css"><script src="i18n.js"></script>
 <style>
 .wrap{max-width:760px;margin:0 auto;padding:0 20px 80px}
 .top{display:flex;align-items:center;justify-content:space-between;height:56px}
@@ -29,7 +29,7 @@ label.ck{display:flex;align-items:center;gap:8px;font-size:14.5px;color:var(--mu
 details{margin-top:10px}summary{cursor:pointer;color:var(--mute);font-size:13.5px}
 pre{white-space:pre-wrap;font-size:12px;background:#f5f5f7;border-radius:10px;padding:10px 12px;max-height:220px;overflow:auto;color:var(--mute)}
 .set{display:flex;justify-content:space-between;align-items:center;gap:14px;padding:12px 0;border-top:1px solid var(--sep)}.set:first-child{border-top:0}
-.set span{font-size:15.5px}.set i{display:block;font-style:normal;font-size:12.5px;color:var(--mute)}
+.set span{font-size:15.5px}.set>span:first-child{min-width:0;overflow-wrap:anywhere}.set>.btn,.set>a.btn{flex:none}.set i{display:block;font-style:normal;font-size:12.5px;color:var(--mute)}
 select.tx{appearance:auto}
 .done{display:none}.done.on{display:block}
 .sc{display:flex;align-items:center;gap:12px;border:1px solid var(--sep);border-radius:14px;padding:12px 14px;margin-top:8px;cursor:pointer;transition:border-color .2s,background .2s}
@@ -60,14 +60,16 @@ html.dk .step{background:#1c1c1e}html.dk .n{background:#2c2c2e}html.dk pre,html.
   <div class="msg" id="m3">เพิ่มบัญชีก่อน แล้วกดดึงข้อมูล</div>
   <div class="bar" id="bar" style="display:none"><i id="bari" style="width:0"></i></div>
   <div class="hint" id="bt"></div>
-  <div class="hint" id="sw" style="display:none">⚠ มีหลายบัญชี: ระหว่างดึงข้อมูล โปรแกรมจะ<b>สลับบัญชีใน MT5 เอง</b> ทีละบัญชี แล้วสลับกลับบัญชีเดิม (ไม้ที่เปิดอยู่ไม่โดนอะไร) · ถ้ารัน <b>EA/บอทเทรด</b>อยู่ EA จะหยุดทำงานระหว่างสลับ — อย่ากดดึงตอนนั้น และปิด "ดึงข้อมูลทุกครั้งที่เปิดโปรแกรม" ในตั้งค่าด้านล่าง</div>
+  <div class="hint" id="sw" style="display:none">ถ้า MT5 login บัญชีที่ดึงสดอยู่ <b>ดึงข้อมูลใหม่</b> = ดึงแค่บัญชีนั้น ไม่สลับบัญชี · <b>ดึงใหม่ทั้งหมด</b> (และตอนที่ MT5 อยู่บัญชีอื่น) โปรแกรมจะ<b>สลับบัญชีใน MT5 เอง</b> ทีละบัญชี แล้วสลับกลับบัญชีเดิม (ไม้ที่เปิดอยู่ไม่โดนอะไร) · ถ้ารัน <b>EA/บอทเทรด</b>อยู่ EA จะหยุดทำงานระหว่างสลับ — อย่ากดดึงตอนนั้น และปิด "ดึงข้อมูลทุกครั้งที่เปิดโปรแกรม" ในตั้งค่าด้านล่าง</div>
   <div class="row2"><button class="btn" id="go" disabled>ดึงข้อมูลเลย</button><button class="btn ghost" id="gofull" style="display:none">ดึงใหม่ทั้งหมด</button><a class="btn done" id="open" href="index.html" style="text-decoration:none">ไปดูพอร์ต ›</a></div>
   <details id="det" style="display:none"><summary>รายละเอียด (สำหรับแจ้งปัญหา)</summary><pre id="log"></pre></details>
  </div></div>
 
  <div class="step"><div class="sh"><span class="n"><svg viewBox="0 0 24 24" stroke-linecap="round" stroke-linejoin="round"><path d="M12.22 2h-.44a2 2 0 00-2 2v.18a2 2 0 01-1 1.73l-.43.25a2 2 0 01-2 0l-.15-.08a2 2 0 00-2.73.73l-.22.38a2 2 0 00.73 2.73l.15.1a2 2 0 011 1.72v.51a2 2 0 01-1 1.74l-.15.09a2 2 0 00-.73 2.73l.22.38a2 2 0 002.73.73l.15-.08a2 2 0 012 0l.43.25a2 2 0 011 1.73V20a2 2 0 002 2h.44a2 2 0 002-2v-.18a2 2 0 011-1.73l.43-.25a2 2 0 012 0l.15.08a2 2 0 002.73-.73l.22-.39a2 2 0 00-.73-2.73l-.15-.08a2 2 0 01-1-1.74v-.5a2 2 0 011-1.74l.15-.09a2 2 0 00.73-2.73l-.22-.38a2 2 0 00-2.73-.73l-.15.08a2 2 0 01-2 0l-.43-.25a2 2 0 01-1-1.73V4a2 2 0 00-2-2z"/><circle cx="12" cy="12" r="3"/></svg></span><h2>ตั้งค่า</h2></div><div class="body" style="margin-top:6px">
-  <div class="set"><span>อัปเดตข้อมูลเองทุกวัน<i>ดึงข้อมูลตามเวลานี้ทุกวัน (คอมต้องเปิดอยู่ + เปิด MT5 ไว้) · ไม่ตั้งก็ได้ โปรแกรมดึงให้ทุกครั้งที่เปิด</i></span><span style="display:flex;gap:8px;align-items:center"><input class="tx num" id="at" type="time" value="07:10" style="width:130px"><span class="tg2 off" id="sch"></span></span></div>
   <div class="set"><span>ดึงข้อมูลทุกครั้งที่เปิดโปรแกรม<i>ปิดไว้ถ้าใช้ EA/บอทเทรด (มีหลายบัญชี โปรแกรมต้องสลับบัญชีใน MT5) · ปิดแล้วกดดึงเองที่ขั้นที่ 3</i></span><span class="tg2" id="ab"></span></div>
+  <div class="set"><span>บัญชีที่ดึงสด<i>บัญชีที่คุณเทรดอยู่ · ดึงไม้ที่เปิด + ยอดลอยทุกวินาทีตอนเปิดโปรแกรม (ต้อง login บัญชีนี้ใน MT5 · ไม่สลับบัญชีให้)</i></span><select class="tx" id="ll"></select></div>
+  <div class="set"><span>ซ่อนหน้าต่าง MT5<i>MT5 ยังทำงานอยู่ข้างหลัง (ต้องเปิดไว้ถึงดึงข้อมูลได้) แค่ไม่โผล่บนจอ/ทาสก์บาร์ · ปิดโปรแกรมนี้ = MT5 โผล่กลับ</i></span><span class="tg2" id="hm"></span></div>
+  <div class="set"><span>ภาษา</span><select class="tx" id="lgs"><option value="th">ไทย</option><option value="en">English</option></select></div>
   <div class="set"><span>เวลาที่แสดง<i>เขตเวลาของคุณ ไทย = UTC+7</i></span><select class="tx" id="tz"></select></div>
   <div class="set"><span>lot สูงสุดต่อไม้ของคุณ<i>ไม้ที่ใหญ่กว่านี้ = ติดธง "lot เกิน" ในหน้าวินัย</i></span><input class="tx num" id="ml" type="number" step="0.01" min="0.01" style="width:110px"></div>
   <div class="set"><span>ที่เก็บข้อมูล<i id="dd"></i></span><button class="btn ghost" id="of">เปิดโฟลเดอร์</button></div>
@@ -106,7 +108,8 @@ function render(){const s=S,m=s.mt5,acc=s.accounts,run=s.build.running,b=s.build
  $('#go').disabled=run||!acc.length;$('#go').textContent=s.hasData?'ดึงข้อมูลใหม่':'ดึงข้อมูลเลย';$('#gofull').style.display=s.hasData&&!run?'':'none';
  $('#open').classList.toggle('on',s.hasData&&!run);
  $('#sw').style.display=acc.length>1&&!run?'':'none';
- $('#ab').classList.toggle('off',!s.settings.auto_build);
+ $('#ab').classList.toggle('off',!s.settings.auto_build);$('#hm').classList.toggle('off',!s.settings.hide_mt5);
+ {const ll=$('#ll'),opts='<option value="0">ไม่ดึงสด</option>'+acc.filter(a=>!a.cash_only&&!a.source).map(a=>`<option value="${a.login}">${esc(a.name||a.login)} · ${a.login}</option>`).join('');if(ll.dataset.o!==opts){ll.innerHTML=opts;ll.dataset.o=opts}if(document.activeElement!==ll)ll.value=String(s.settings.live_login||0)}
  $('#det').style.display=b.tail.length?'':'none';$('#log').textContent=b.tail.join('\n');
  if(wasRunning&&!run&&b.rc===0&&isNewBefore){location.href='index.html'}
  wasRunning=run;
@@ -131,9 +134,12 @@ function alertMsg(t){$('#m1').className='msg bad';$('#m1').textContent=t}
 async function refresh(){try{S=await api('status');render()}catch(e){$('#m1').className='msg bad';$('#m1').textContent='โปรแกรม Trade Replay ปิดไปแล้ว — เปิดโปรแกรมใหม่อีกครั้ง'}}
 async function loop(){await refresh();setTimeout(loop,S&&S.build.running?1500:S&&S.mt5.ok?6000:3000)}
 $('#re1').onclick=refresh;
-$('#go').onclick=async()=>{isNewBefore=!S.hasData;await api('build',{});refresh()};$('#gofull').onclick=async()=>{await api('build',{full:true});refresh()};
+$('#go').onclick=async()=>{isNewBefore=!S.hasData;try{await api('build',{})}catch(e){alertMsg(e.message)}refresh()};$('#gofull').onclick=async()=>{try{await api('build',{full:true})}catch(e){alertMsg(e.message)}refresh()};
 $('#tz').onchange=()=>api('settings',{utc_offset:+$('#tz').value});$('#ml').onchange=()=>api('settings',{max_lot:+$('#ml').value});
 $('#of').onclick=()=>api('open-folder',{});
+$('#lgs').value=window.LANG||'th';$('#lgs').onchange=()=>{try{localStorage.setItem('v4-lang',$('#lgs').value)}catch(e){}location.reload()};
+$('#ll').onchange=()=>api('settings',{live_login:+$('#ll').value});
+$('#hm').onclick=async()=>{const on=$('#hm').classList.contains('off');$('#hm').classList.toggle('off',!on);await api('mt5win',{hide:on})};
 $('#ab').onclick=async()=>{const on=$('#ab').classList.contains('off');$('#ab').classList.toggle('off',!on);await api('settings',{auto_build:on})};
 $('#dg').onclick=async()=>{const t=(await api('diag')).text;try{await navigator.clipboard.writeText(t);$('#dg').textContent='คัดลอกแล้ว ✓'}catch(e){$('#log').textContent=t;$('#det').style.display='';$('#det').open=true;$('#dg').textContent='คัดลอกจากกล่องรายละเอียด'}setTimeout(()=>$('#dg').textContent='คัดลอก',2500)};
 $('#un').onclick=async()=>{const b=$('#un');if(!b.dataset.c){b.dataset.c=1;b.textContent='กดอีกทีเพื่อยืนยัน';setTimeout(()=>{delete b.dataset.c;b.textContent='ลบ'},4000);return}
@@ -141,9 +147,6 @@ $('#un').onclick=async()=>{const b=$('#un');if(!b.dataset.c){b.dataset.c=1;b.tex
 api('version').then(v=>{$('#vi').textContent=`ตอนนี้ ${v.current}`+(v.newer?` · มีเวอร์ชันใหม่ ${v.latest}`:v.latest?' · ล่าสุดแล้ว':v.error==='norelease'?' · ยังไม่มีเวอร์ชันใหม่':v.error?' · เช็คเวอร์ชันใหม่ไม่ได้ (ไม่มีเน็ต?)':'');
  if(v.newer&&v.url)$('#vb').innerHTML=`<button class="btn" id="dl">ดาวน์โหลด ${esc(v.latest)}</button>`,$('#dl').onclick=()=>api('open-url',{})}).catch(()=>{$('#vi').textContent='เช็คไม่ได้'});
 if(location.hash==='#ver')setTimeout(()=>$('#ver').scrollIntoView({behavior:'smooth',block:'center'}),400);
-async function sched(){const r=await api('schedule');$('#sch').classList.toggle('off',!r.on)}
-$('#sch').onclick=async()=>{const on=$('#sch').classList.contains('off');const r=await api('schedule',{on,at:$('#at').value});$('#sch').classList.toggle('off',!r.on);if(r.error)alertMsg('ตั้งเวลาไม่ได้: '+r.error)};
-$('#at').onchange=()=>{if(!$('#sch').classList.contains('off'))api('schedule',{on:true,at:$('#at').value})};
 if(!(location.hostname==='127.0.0.1'&&+location.port>=8787&&+location.port<8797)){document.querySelector('.wrap').innerHTML='<h1>หน้านี้ใช้ในโปรแกรม Trade Replay</h1><p class="sub">เปิดโปรแกรม Trade Replay บนคอม แล้วเข้าหน้านี้จากในโปรแกรม</p><a class="btn" href="index.html">กลับหน้าสรุป</a>'}
-else{loop();sched()}
+else{loop()}
 </script><script src="win.js"></script></body></html>

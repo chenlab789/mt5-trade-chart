@@ -112,7 +112,7 @@ function flows(C){const o={dep:0,wd:0,vault:0,own:0,trk:0,in:0,out:0,n:0};for(co
  if(k==='dep')o.in+=c.amt;else if(k==='wd'||k==='rev')o.out-=c.amt;else if(c.amt>0)o.in+=c.amt;else o.out-=c.amt}return o}
 const CASH=RAW_CASH.filter(inSel),FL=flows(CASH),DEP=Math.max(1,FL.in),WD=FL.out,EQ=sum(ACCTS.filter(a=>inSel({acct:a.login})),a=>a.equity||0);
 // โหมดซ่อนยอดเงิน: ทุกตัวเลขเงินแสดงเป็น % ของเงินฝากรวม
-const money=(v,sign=true)=>SET.hide?(v<0?'−':sign&&v>0?'+':'')+fmt(Math.abs(v)/PBASE*100,1)+'%':(v<0?'−':sign&&v>0?'+':'')+CS+fmt(Math.abs(v));
+const money=(v,sign=true)=>SET.hide?(v<0?'−':sign&&v>0?'+':'')+fmt(Math.abs(v)/PBASE*100,1)+'%':(v<0?'−⁠':sign&&v>0?'+⁠':'')+CS+fmt(Math.abs(v)); // ⁠ = ห้ามตัดบรรทัดระหว่างเครื่องหมายกับ $
 const moneyC=(v,cur)=>(v<0?'−':v>0?'+':'')+csym(cur)+fmt(Math.abs(v)); // เมนูบัญชี: แต่ละบัญชีโชว์สกุลของตัวเอง
 function stats(L){const W=L.filter(t=>t.profit>0),Lo=L.filter(t=>t.profit<=0),gw=sum(W,t=>t.profit),gl=-sum(Lo,t=>t.profit);
  let c=0,pk=0,dd=0,sw=0,sl=0,mw=0,ml=0;for(const t of L){c+=t.profit;pk=Math.max(pk,c);dd=Math.min(dd,c-pk);if(t.profit>0){sw++;sl=0;mw=Math.max(mw,sw)}else{sl++;sw=0;ml=Math.max(ml,sl)}}
@@ -186,7 +186,7 @@ function nav(page,title,right='',opt={}){const navC=()=>{const v=ls('v4-nav','')
  <div class="links">${P.map(([f,n])=>`<a href="${f}.html" class="${f===page?'on':''}" title="${n}"><svg viewBox="0 0 24 24">${TABI[f]}</svg>${n}</a>`).join('')}</div><div class="sp"></div>
  <div class="ic"><div style="position:relative"><span class="acct" id="acb" title="บัญชี"><span class="d"${SEL!=='all'&&!live(ACCTS.find(a=>String(a.login)===SEL))?' style="background:#c7c7cc;animation:none"':''}></span>${IC.wallet}<span class="t">${SELNAME}</span> <svg viewBox="0 0 24 24" style="width:11px;height:11px;stroke:#424245;fill:none;stroke-width:2.6"><path d="M6 9l6 6 6-6"/></svg></span><div class="amenu" id="am">${menu}</div></div>${symBtn}
  <span class="m num" style="font-size:12px" id="sync">${PXTXT()}</span>${SET.hide?'<span class="pv" title="ซ่อนยอดเงินอยู่ · ปิดได้ในตั้งค่า">ซ่อน $</span>':''}
- <span class="icb" id="shareBtn" title="Export รูป">${IC.share}</span><span class="icb" id="setBtn" title="ตั้งค่า">${IC.gear}</span></div></div></nav>
+ <span class="icb" id="shareBtn" title="Export รูป">${IC.share}</span>${IS_APP?'<span class="icb" id="mt5Btn" title="ซ่อน/แสดงหน้าต่าง MT5"><svg viewBox="0 0 24 24"><rect x="3" y="4" width="18" height="13" rx="2"/><path d="M8 21h8M12 17v4"/></svg></span>':''}<span class="icb" id="setBtn" title="ตั้งค่า">${IC.gear}</span></div></div></nav>
  <div class="ln"><div class="in"><h2>${title}</h2><span class="m" style="font-size:13px">${SELNAME}${SYM!=='all'?' · '+aTxt(SYM):''} · อัปเดต ${(()=>{const u=LIVEAT||BUILT;return `${+u.slice(8,10)}/${+u.slice(5,7)} ${u.slice(11,16)}`})()}${LIVEAT?' <span class="pv" title="ข้อมูลสดจาก MetaApi ทุก 15 นาที">สด</span>':''}</span><div class="sp"></div>${pills}${right}</div></div>`);
  document.body.insertAdjacentHTML('beforeend',`<nav class="tabbar">${P.map(([f,n])=>`<a href="${f}.html" class="${f===page?'on':''}"><svg viewBox="0 0 24 24">${TABI[f]}</svg>${n}</a>`).join('')}</nav>`);
  $('#acb').onclick=e=>{e.stopPropagation();$('#sm')&&$('#sm').classList.remove('on');$('#am').classList.toggle('on')};document.addEventListener('click',()=>{$('#am').classList.remove('on');$('#sm')&&$('#sm').classList.remove('on')});
@@ -198,7 +198,7 @@ function nav(page,title,right='',opt={}){const navC=()=>{const v=ls('v4-nav','')
   $('#dpop').onclick=e=>e.stopPropagation();document.addEventListener('click',()=>$('#dpop').classList.remove('on'));datePicker(minD)}
  $('#nvt').onclick=e=>{e.preventDefault();const c=!document.documentElement.classList.contains('nc');document.documentElement.classList.toggle('nc',c);lset('v4-nav',c?'c':'e')};
  addEventListener('resize',()=>{if(ls('v4-nav','')==='')document.documentElement.classList.toggle('nc',navC())});
- $('#setBtn').onclick=openSettings;$('#shareBtn').onclick=openShare;
+ $('#setBtn').onclick=openSettings;if($('#mt5Btn'))$('#mt5Btn').onclick=()=>{const h=!(LV&&LV.mt5hide);fetch('/api/mt5win',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({hide:h})}).then(r=>r.json()).then(j=>{LV=LV||{};LV.mt5hide=j.hide;mt5Btn()})};$('#shareBtn').onclick=openShare;
  document.addEventListener('keydown',e=>{if(e.key==='Escape')closeSheet()});
  poll();
  if(IS_APP&&!sessionStorage.getItem('tr-upd'))fetch('/api/version').then(r=>r.json()).then(v=>{try{sessionStorage.setItem('tr-upd',v.newer?v.latest:'-')}catch(e){}if(v.newer)updBadge(v.latest)}).catch(()=>{});
@@ -242,12 +242,44 @@ const IS_APP=location.hostname==='127.0.0.1'&&+location.port>=8787&&+location.po
 function poll(){if(location.protocol!=='file:'&&!IS_APP)return; // บนเว็บไม่ต้อง poll (ข้อมูลอัปเดตตอนอัปโหลดใหม่)
  const s=document.createElement('script');s.src='../stamp.js?'+Date.now();
  s.onload=()=>{s.remove();const st=window.STAMP||{};if(st.built&&st.built!==BUILT&&(!st.sig||!META.sig||st.sig!==META.sig)){location.reload();return}
-  const sy=$('#sync');if(sy)sy.innerHTML=st.state==='building'?'กำลังดึงข้อมูลใหม่…':PXTXT();setTimeout(poll,2500)};
+  BUSY=st.state==='building';syncTxt();setTimeout(poll,2500)};
  s.onerror=()=>{s.remove();setTimeout(poll,5000)};document.head.appendChild(s)}
+// ข้อมูลสดในโปรแกรม (app.py live_loop, เฉพาะบัญชี live_login): ยอดลอย + ราคา ทุก 1 วิ ไม่ reload หน้า
+// ไม้เปิด/ปิด/ลาก SL -> app.py ดึงบัญชีนั้นเอง แล้ว poll() ด้านบน reload ให้
+let BUSY=false,LV=null;
+function syncTxt(){const sy=$('#sync');if(!sy)return;if(BUSY){sy.innerHTML='กำลังดึงข้อมูลใหม่…';return}
+ if(!LV||LV.why==='off'||LV.why==='error'){sy.innerHTML=PXTXT();return}
+ if(!LV.ok){sy.innerHTML=`<span title="ดึงสดเฉพาะบัญชี ${ANAME[LV.login]||LV.login||''} — login บัญชีนั้นใน MT5 ก่อน">สดหยุด · ${LV.why==='other'?'MT5 อยู่บัญชีอื่น':'ต่อ MT5 ไม่ได้'}</span>`;return}
+ const p=LV.open.find(o=>assetOf(o)===PRIMARY)||LV.open[0],px=p?`${aTxt(assetOf(p))} ${fmtP(p.price)}`:PXTXT(),fl=sum(LV.open,o=>o.profit);
+ sy.innerHTML=`${px}${LV.open.length?` · ลอย <b class="${cls(fl)}">${money(fl)}</b> (${LV.open.length})`:''}`}
+function mt5Btn(){const b=$('#mt5Btn');if(!b||!LV)return;b.title=LV.mt5hide?'MT5 ซ่อนอยู่ · กดเพื่อแสดง':'MT5 แสดงอยู่ · กดเพื่อซ่อน';b.style.opacity=LV.mt5hide?.45:1}
+function livePoll(){if(!IS_APP)return;fetch('/api/live.json').then(r=>r.json()).then(j=>{LV=j;syncTxt();renderOpen();mt5Btn()}).catch(()=>{}).finally(()=>setTimeout(livePoll,1000))}
+// การ์ด "เปิดอยู่ตอนนี้" (หน้าสรุป #opensec): ข้อมูลสด LV ถ้ามี ไม่งั้นใช้ไม้เปิดจาก data.js (ณ ตอนดึงล่าสุด)
+function openRows(){const live=LV&&LV.ok&&(SEL==='all'||+SEL===LV.login);
+ if(live)return {live,rows:LV.open.map(o=>{const s=OPEN.find(t=>t.id===o.id)||{},dir=o.side==='buy'?1:-1,mv=(o.price-o.entry)*dir;
+  return {...o,dir,mv,ppt:s.ppt||(Math.abs(mv)>1e-9?o.profit/mv:null),t0:s.t0}})};
+ return {live,rows:OPEN.map(t=>({id:t.id,sym:t.sym,side:t.side,vol:t.vol,entry:t.entry,price:t.exit,profit:t.profit,sl:t.slp||t.sl,tp:t.tpp||t.tp,dir:t.dir,mv:t.mv,ppt:t.ppt,t0:t.t0}))}}
+function renderOpen(){const sec=$('#opensec');if(!sec)return;const fD=(v,ref)=>fmt(v,Math.abs(ref)<10?5:Math.abs(ref)<100?3:2);const {live,rows:R}=openRows();
+ if(!R.length){sec.style.display='none';return}sec.style.display='';
+ const now=Math.floor(Date.now()/1000)+TZ*3600,fl=sum(R,o=>o.profit),atSL=o=>o.sl&&o.ppt?(o.sl-o.entry)*o.dir*o.ppt:null,atTP=o=>o.tp&&o.ppt?(o.tp-o.entry)*o.dir*o.ppt:null;
+ const risk=sum(R.filter(o=>atSL(o)!=null),atSL),nosl=R.filter(o=>!o.sl).length,eq=live?LV.equity:null;
+ $('#opensub').textContent=live?'':`ณ ตอนดึงข้อมูลล่าสุด ${(LIVEAT||BUILT).slice(11,16)}`;
+ $('#openc').innerHTML=`<div class="osum"><div><small>ลอยรวม ${R.length} ไม้</small><b class="num ${cls(fl)}">${money(fl)}</b></div>`+
+  (eq!=null?`<div><small>Equity ตอนนี้</small><b class="num">${money(eq,false)}</b></div>`:'')+
+  `${(()=>{const G={};R.forEach(o=>{const k=assetOf(o)+'|'+o.side;(G[k]=G[k]||[]).push(o)});return Object.entries(G).map(([k,L])=>{const v=sum(L,o=>o.vol),avg=sum(L,o=>o.entry*o.vol)/v,o=L[0],mv=(o.price-avg)*o.dir;
+  return `<div><small>ต้นทุนเฉลี่ย ${aTxt(assetOf(o))} ${o.side.toUpperCase()} · ${+v.toFixed(2)} lot</small><b class="num">${fmtP(avg)}</b><div class="m num" style="font-size:13px;margin-top:2px">ตอนนี้ ${fmtP(o.price)} · <span class="${cls(mv)}">${mv>=0?'+':'−'}${fD(Math.abs(mv),avg)}</span></div></div>`}).join('')})()}
+  <div><small>ถ้าโดน SL พร้อมกันหมด</small><b class="num ${cls(risk)}">${R.length>nosl?money(risk):'–'}</b>${nosl?`<div class="w8">${nosl} ไม้ไม่มี SL — เสี่ยงไม่จำกัด</div>`:''}</div></div>`+
+  R.map(o=>{const s=atSL(o),p=atTP(o);return `<div class="orow"><div class="hd"><span class="tg ${o.side}">${o.side.toUpperCase()}</span><b>${aTxt(assetOf(o))}</b><span class="m num">${o.vol} lot${o.t0?` · เปิด ${dts(o.t0)} · ถือ ${dur(now-o.t0)}`:' · เพิ่งเปิด'}</span></div>
+   <div class="pl num ${cls(o.profit)}">${money(o.profit)}</div>
+   <div><div class="px num">${fmtP(o.entry)} → ${fmtP(o.price)}<i class="${cls(o.mv)}">${o.mv>=0?'+':'−'}${fD(Math.abs(o.mv),o.entry)}</i></div>
+   <div class="lv num"><span>SL ${o.sl?`<b>${fmtP(o.sl)}</b> · ห่าง ${fD(Math.abs(o.price-o.sl),o.entry)}${s!=null?` · ถ้าโดน <b class="${cls(s)}">${money(s)}</b>`:''}`:'<b class="l">ไม่มี</b>'}</span>
+   <span>TP ${o.tp?`<b>${fmtP(o.tp)}</b> · อีก ${fD(Math.abs(o.tp-o.price),o.entry)}${p!=null?` · ได้ <b class="${cls(p)}">${money(p)}</b>`:''}`:'<b>ไม่ได้ตั้ง</b>'}</span></div></div></div>`}).join('')}
+livePoll();renderOpen();
 // ===== sheet (ตั้งค่า / Export) =====
 function sheet(html){closeSheet();document.body.insertAdjacentHTML('beforeend',`<div class="scrim" id="scrim"><div class="sheet">${html}</div></div>`);
  $('#scrim').onclick=e=>{if(e.target.id==='scrim')closeSheet()};requestAnimationFrame(()=>$('#scrim').classList.add('on'))}
 function closeSheet(){const s=$('#scrim');if(s)s.remove()}
+const LANGS=[['th','ไทย'],['en','English']]; // เพิ่มภาษา = เพิ่มแถวนี้ + พจนานุกรมใน i18n.js
 function openSettings(){const n=(k,lab,sub,step,min)=>`<div class="row"><span>${lab}<i>${sub}</i></span><span class="stp"><button data-k="${k}" data-d="-${step}">−</button><input class="num" data-k="${k}" type="number" step="${step}" min="${min}" value="${SET[k]}"><button data-k="${k}" data-d="${step}">+</button></span></div>`;
  const ac=(k,lab,sub)=>`<div class="row"><span>${lab}<i>${sub}</i></span><input class="num acin" data-k="${k}" inputmode="numeric" value="${SET[k]}"></div>`;
  const tg=(k,lab,sub,on)=>`<div class="row"><span>${lab}<i>${sub}</i></span><span class="tg2${on?'':' off'}" data-t="${k}"></span></div>`;
@@ -256,10 +288,10 @@ function openSettings(){const n=(k,lab,sub,step,min)=>`<div class="row"><span>${
   <h4>กฎของคุณ</h4><div class="grpw">${n('maxLot','lot สูงสุดต่อไม้','เกินนี้ = ผิดกฎ lot เกิน',0.01,0.01)}${n('maxOpen','ไม้เปิดพร้อมกันสูงสุด','ใช้ในการ์ดวันนี้',1,1)}${n('slDay','โดน SL กี่ไม้แล้วหยุดวันนั้น','ใช้ในการ์ดวันนี้',1,1)}${n('revMin','เปิดใหม่เร็วกว่านี้หลังแพ้ = แก้มือ','หน่วยนาที',5,1)}</div>
   <h4>นับเป็นผิดกฎ</h4><div class="grpw">${Object.keys(FLN).map(f=>tg('r:'+f,FLN[f],FLD[f],SET.rules[f])).join('')}</div>
   <h4>โยกกำไรเก็บ (Vault)</h4><div class="grpw">${n('vaultPct','% ของกำไรไม้ชนะที่ต้องโยก','0 = ไม่ใช้ · ทุกครั้งที่ไม้ชนะ ควรโยกกำไรกี่ % ไปเก็บไว้อีกบัญชี',1,0)}${ac('battle','เลขบัญชีพอร์ตรบ','บัญชีที่ใช้กฎนี้')}${ac('vault','เลขบัญชี vault','นับเงินที่โอนเข้าบัญชีนี้เป็นการโยก')}</div>
-  <h4>การแสดงผล</h4><div class="grpw"><div class="row"><span>ธีม<i>อัตโนมัติ = ตามโหมดมืด/สว่างของเครื่อง</i></span><span class="seg" id="thm">${[['auto','อัตโนมัติ'],['light','สว่าง'],['dark','มืด']].map(([k,l])=>`<b data-t="${k}" class="${(window.THEME||'auto')===k?'on':''}">${l}</b>`).join('')}</span></div>${tg('hide','ซ่อนยอดเงิน','แสดงเป็น % ของเงินฝากแทน · ไว้แคปให้คนอื่นดู',SET.hide)}</div>
+  <h4>การแสดงผล</h4><div class="grpw"><div class="row"><span>ธีม<i>อัตโนมัติ = ตามโหมดมืด/สว่างของเครื่อง</i></span><span class="seg" id="thm">${[['auto','อัตโนมัติ'],['light','สว่าง'],['dark','มืด']].map(([k,l])=>`<b data-t="${k}" class="${(window.THEME||'auto')===k?'on':''}">${l}</b>`).join('')}</span></div><div class="row"><span>ภาษา</span><select class="lsel" id="lng">${LANGS.map(([k,l])=>`<option value="${k}"${(window.LANG||'th')===k?' selected':''}>${l}</option>`).join('')}</select></div>${tg('hide','ซ่อนยอดเงิน','แสดงเป็น % ของเงินฝากแทน · ไว้แคปให้คนอื่นดู',SET.hide)}</div>
   <div class="sh-f"><button class="btn ghost" id="sreset">ค่าเริ่มต้น</button><button class="btn" id="ssave">บันทึก</button></div>`);
  $('#sx').onclick=closeSheet;
- $('#thm').onclick=e=>{const b=e.target.closest('b');if(!b)return;lset('v4-theme',b.dataset.t);location.reload()};
+ $('#thm').onclick=e=>{const b=e.target.closest('b');if(!b)return;lset('v4-theme',b.dataset.t);location.reload()};$('#lng').onchange=e=>{lset('v4-lang',e.target.value);location.reload()};
  $$('.stp button').forEach(b=>b.onclick=()=>{const i=$(`.stp input[data-k="${b.dataset.k}"]`);i.value=Math.max(+i.min,+(+i.value+ +b.dataset.d).toFixed(2))});
  $$('.sheet .tg2').forEach(s=>s.onclick=()=>s.classList.toggle('off'));
  $('#sreset').onclick=()=>{lset('v4-set','{}');location.reload()};

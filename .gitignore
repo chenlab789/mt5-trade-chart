@@ -20,3 +20,4 @@ port
 config.before-import.json
 cloud/sync/.wrangler/
 cloud/sync/wrangler.toml
+switching.json

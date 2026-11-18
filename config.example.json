@@ -3,5 +3,7 @@
     {"login": 12345678, "server": "YourBroker-Server", "name": "บัญชีหลัก"}
   ],
   "utc_offset": 7,
-  "max_lot": 0.01
+  "max_lot": 0.01,
+  "live_login": 0,
+  "hide_mt5": true
 }

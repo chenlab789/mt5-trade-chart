@@ -1,0 +1,260 @@
+200	The pulled accounts have never traded
+201	Add account / Pull data again
+202	Largest loss as % of the account
+203	Transfers between accounts (net
+204	Transfers with old accounts/XM wallet
+205	trades = close the screen, stop trading today
+206	Worst trade on each side
+207	— add the account you trade first
+208	% of each winning trade's profit to move
+209	90% of winners went no lower than
+210	Data as of the last build
+211	Overnight fee (already deducted from profit
+212	Full figures, MT5 report style
+213	Counts only trades in the selected period
+214	Items without a payment method code
+215	Your time zone, Thailand = UTC+7
+216	Money in all accounts right now
+217	vs start of day, hourly
+218	All trades — Trade Replay
+219	Trades larger than this = flagged
+220	How far trades ran before closing
+221	Largest rise of cumulative profit from its low
+222	Copy from the details box
+223	Periods that made the line uneven
+224	No trades above the cap in this period
+225	Connected to MetaTrader 5
+226	Dividends/fees/other
+227	Above this = lot-size rule broken
+228	Not XM: partly supported
+229	Trades that left the most profit
+230	Worst trade in the group
+231	• log in to the account you trade and
+232	trade-replay-yearly-summary-
+233	is the cost of not following your rules
+234	see the Avg/trade column
+235	Cannot connect to MetaTrader 5
+236	Old accounts the app does not track
+237	Account change over the whole month
+238	Breaks down where the profit came from
+239	then opened again within 1 hour
+240	Average compounded growth per trade
+241	Transfers with other tracked accounts
+242	Winners' deepest drawdown
+243	Best trade in the group
+244	Average R (trades with known SL
+245	Your max lot per trade
+246	Profit from trades closed in the period
+247	Profit of trades closed this month
+248	of the balance when the trade opened
+249	of the favourable move
+250	of all trades in this period
+251	Some accounts skipped / skipped
+252	Averages · By symbol.
+253	then press Pull data again
+254	No tilt trades in this period
+255	Preview of the image to save
+256	Withdrawable, any method
+257	If you cut the 5 worst losers
+258	Everything in the selected period
+259	Every month in the selected period
+260	Never dropped from a peak yet
+261	Other items that are not trades
+262	Deepest drop of cumulative profit
+263	Uninstall from this computer
+264	Help — Trade Replay
+265	Close to 1 = smooth rising curve
+266	Trades where the balance was below
+267	Losers were up on average first
+268	% of the balance at the time
+269	log in to that account (tick
+270	Trade size vs average
+271	Average win ÷ average loss
+272	Hide/show the MT5 window
+273	If every SL is hit at once
+274	Whole lifetime of the trading account
+275	Accounts · Pull data again
+276	Circle = actual exit
+277	Win rate tilt / normal
+278	Show as % of deposits
+279	No deposits/withdrawals in this period
+280	Winners' average max profit
+281	Trades that made money in this period
+282	Max trades open at once
+283	10 biggest losses
+284	trades in this period above the cap
+285	Averages per period
+286	as of the last pull
+287	Pull failed —
+288	The opposite of Max DD
+289	Withdrawn then error-cancelled
+290	Imported from Tax Report
+291	Average return per trade
+292	Must return to source first
+293	Still open at end of day
+294	No new version
+295	Trade Replay has been removed
+296	Worst tilt day
+297	calendar days · trading days
+298	Discipline — Trade Replay
+299	Stats — Trade Replay
+300	Yearly summary (Excel/CSV
+301	Change the cap in Settings
+302	Internal transfers (cancel out
+303	Using an EA / trading bot
+304	trades = stop trading today
+305	Winners' average drawdown
+306	Trades per day vs profit.
+307	Losers' average worst point
+308	Losers' deepest point
+309	10 biggest wins
+310	MT5 is not on account
+311	Pulling new data…
+312	Looking for accounts in MT5…
+313	Gross profit ÷ gross loss
+314	Most money from a win streak
+315	Lifetime · All accounts
+316	Next withdrawal must return
+317	Held from open to close
+318	If you had skipped these trades
+319	Summary — Trade Replay
+320	switches accounts in MT5 by itself
+321	Cannot read the MT5 log
+322	Sorted by biggest loss
+323	Move winners' profit to #
+324	Consecutive wins/losses
+325	Winners since the last move
+326	Trades pulling this up
+327	Losers that were up first
+328	% of the move
+329	Click again to confirm
+330	Click a row to see it on the chart
+331	Chart shows the latest 24
+332	Net profit ÷ Max DD
+333	Average loss of losers
+334	Data pulled
+335	No open trades right now
+336	Tick Save password
+337	Withdrawable, but must go to
+338	Held overnight, end of day
+339	Not on account yet
+340	Win rate × average win
+341	Account money at end of day
+342	Opened and closed today
+343	Sorted by most profit
+344	When should you stop trading
+345	Lost on these trades
+346	Profit vault (Vault
+347	No candles in this period
+348	MAE vs actual profit
+349	MFE vs actual profit
+350	MT5 on a Windows computer
+351	MT5 is on another account
+352	Windows shows a blue screen
+353	Largest lot today
+354	Real data from MT5
+355	Risk at entry
+356	Tick the accounts to pull
+357	per actual trading day
+358	every dollar lost
+359	min after closing a loser
+360	Multi-currency accounts
+361	No closed trades yet
+362	Which brokers are supported
+363	Net of revenge trades
+364	New money into the account
+365	Check before you open a trade
+366	vs the average loss
+367	Phase 1 · Started trading
+368	Choose the accounts to view
+369	in this computer's MT5
+370	in the settings below
+371	Go to portfolio summary ›
+372	No trades in this period
+373	Winners after that
+374	Trades pulling this down
+375	Open trades moved
+376	Max lot per trade
+377	Cumulative profit rising
+378	Cumulative profit falling
+379	Average profit of winners
+380	Best cells
+381	Hide the MT5 window
+382	Pull data from MT5
+383	See where rules were broken
+384	Accounts this rule applies to
+385	Price ran in your favour
+386	At the peak
+387	Max drawdown (MAE
+388	Rewards from XM
+389	Opened a new trade within
+390	Phase 3 · Current
+391	Loss% × average loss
+392	Most lost in a losing streak
+393	Used in the Today card
+394	Not counted in trade stats
+395	No open trades
+396	trades (profit of the whole trade
+397	Trades that followed the rules
+398	Most affected trade
+399	All revenge trades
+400	Trade had no SL
+401	1 then closed at a loss
+402	Buy vs Sell.
+403	Best Sell
+404	Sortino (per trade
+405	XM negative balance reset
+406	Pulling data…
+407	Profit left on the table.
+408	Cumulative profit this period
+409	Cumulative profit per trade
+410	Gross loss of losers
+411	Shown only the first time
+412	from trades with known SL
+413	Longest win streak
+414	Longest win streak
+415	No trades in this period
+416	Deepest drop
+417	Better or worse
+418	Live data only for account
+419	What drags PF down
+420	Numbers worth knowing
+421	All symbols combined
+422	Some accounts were skipped
+423	Account during the day
+424	Collapse/expand the menu
+425	Revenge win rate
+426	Could not switch account
+427	vs other trades
+428	Open now.
+429	Trading account number
+430	Longest losing streak
+431	Longest losing streak
+432	Transfers with other accounts
+433	Transfers with old accounts
+434	in this account / no
+435	Average per trade
+436	Trades with oversized lot
+437	Trades closed today
+438	Old trades incomplete
+439	Best Buy
+440	Sharpe (per trade
+441	Click again to remove
+442	Back to summary ›
+443	Turned into a loss
+444	Cumulative profit per trade
+445	Downside volatility
+446	Hour × day.
+447	Deposit/withdrawal methods
+448	Pull only this account
+449	Pull everything again
+450	Cannot connect to MT5
+451	Withdrawn from the account
+452	Total profit left behind
+453	All accounts combined
+454	Counted in account money
+455	lines, SL known
+456	Accounts & data
+457	New version available
+458	Actual trading days
+459	No trades today

@@ -16,6 +16,9 @@ DATA = pathlib.Path(os.environ.get('TR_DATA_DIR') or HERE)
 QUIET = bool(os.environ.get('TR_NO_POPUP'))  # แอปมีหน้าเว็บโชว์ error เอง ไม่ต้องเด้งกล่อง
 CACHE = DATA / 'cache'
 FULL = '--full' in sys.argv
+# --only=<login> = ดึงสด (แอปสั่งตอนไม้เปิด/ปิด/ลาก SL): ดึงเฉพาะบัญชีนี้ ต้อง login อยู่ใน MT5 แล้ว ห้ามสลับบัญชี
+# บัญชีอื่นใช้ cache รอบก่อน · --nodeploy = ไม่อัปโหลดขึ้นเว็บ (ดึงสดระหว่างวัน)
+ONLY = next((int(a.split('=', 1)[1]) for a in sys.argv if a.startswith('--only=')), 0)
 CFG_FILE = DATA / 'config.json'
 cfg = json.loads(CFG_FILE.read_text(encoding='utf-8')) if CFG_FILE.exists() else {}
 # 0 = ใช้บัญชีที่ login อยู่ใน MT5 ตอนนี้ / use the account currently logged in
@@ -304,9 +307,22 @@ atexit.register(lambda: DONE or stamp('error'))  # พังกลางทา�
 if not m.initialize():
     stamp('error')
     fail(f'เปิด MT5 ไม่ได้ / cannot start MT5: {m.last_error()}')
+if ONLY and (m.account_info() is None or m.account_info().login != ONLY):  # MT5 อยู่บัญชีอื่น -> ไม่แตะอะไรเลย
+    print(f'MT5 ไม่ได้อยู่บัญชี {ONLY} — ไม่ดึงสด')
+    stamp('done'); DONE.append(1); sys.exit(3)
 
 # สลับไปทีละบัญชี (ใช้รหัสที่ MT5 จำไว้) แล้วสลับกลับบัญชีเดิมตอนจบ
 orig = m.account_info()
+# จดบัญชีเดิมไว้ในไฟล์ระหว่างสลับ: โปรแกรมถูกปิดกลางคัน -> รอบหน้า (หรือแอปตอนเปิด) สลับกลับบัญชีนี้ ไม่ค้างบัญชีอื่น
+SWITCH = DATA / 'switching.json'
+if SWITCH.exists():  # รอบก่อนตายกลางคัน = บัญชีที่ login อยู่ตอนนี้ไม่ใช่บัญชีเดิมจริง
+    try:
+        o = json.loads(SWITCH.read_text(encoding='utf-8'))
+        orig = type('A', (), {'login': int(o['login']), 'server': o['server']})()
+    except Exception:
+        pass
+if orig is not None and not ONLY:
+    SWITCH.write_text(json.dumps({'login': orig.login, 'server': orig.server}), encoding='utf-8')
 # offset สำรองสำหรับบัญชีที่ tick ค้าง: วัดจาก symbol ใน Market Watch ของบัญชีที่เปิดอยู่ตอนนี้
 FALLBACK_OFF = next((o for s in m.symbols_get() or [] if s.visible for o in [srv_offset(s.name)] if o is not None),
                     int(cfg.get('server_utc', 2)))
@@ -322,6 +338,11 @@ try:
                 results.append(tuple(r)); print(f'{login} from tax report'); continue
             skipped.append(f'{login}: ยังไม่ได้นำเข้า — รัน python import_taxreport.py'); continue
         hit = load_cache(login)
+        if ONLY and login != ONLY:  # โหมดสด: บัญชีอื่นใช้ cache รอบก่อนเสมอ (ไม่สลับบัญชี)
+            f = CACHE / f'{login}.json'
+            hit = tuple(json.loads(f.read_text(encoding='utf-8'))) if f.exists() else None
+            if not hit:
+                skipped.append(f'{login}: ยังไม่มี cache (โหมดสดไม่สลับบัญชี)'); continue
         if hit:
             hit[0]['name'] = a.get('name') or hit[0].get('name') or ''
             results.append(hit); print(f'{login} cached (closed account)'); continue
@@ -341,6 +362,8 @@ finally:
     if orig is not None and (m.account_info() is None or m.account_info().login != orig.login):
         m.login(orig.login, server=orig.server)
         print(f'switched back to {orig.login}')
+    if orig is None or (m.account_info() is not None and m.account_info().login == orig.login):
+        SWITCH.unlink(missing_ok=True)
 
 if not results:
     stamp('error')
@@ -388,8 +411,9 @@ accts = [r[0] for r in results]
 
 # ข้อมูลแยกไฟล์ data.js -> หน้าเว็บเปิดได้ทันทีด้วยข้อมูลรอบก่อน แล้ว reload เองเมื่อรอบนี้เสร็จ
 built = dt.datetime.now().strftime('%Y-%m-%d %H:%M:%S')
+# ไม้ที่เปิดอยู่: t1 = เวลาตอน build เปลี่ยนทุกรอบ -> ไม่นับในลายเซ็น (ไม่งั้นเปิดแอปทีไรหน้ากระพริบ)
 import hashlib  # ลายเซ็น: เปลี่ยนเมื่อมีไม้ปิดใหม่ / เงินเข้าออก / ไม้เปิด-ปิด / เพิ่มลบบัญชี (ราคาแท่งล่าสุด/กำไรลอยไม่นับ)
-SIG = hashlib.md5(json.dumps([[(t.get('acct'), t.get('t0'), t.get('t1'), None if t.get('open') else t.get('profit'), bool(t.get('open'))) for t in trades],
+SIG = hashlib.md5(json.dumps([[(t.get('acct'), t.get('t0'), None if t.get('open') else t.get('t1'), None if t.get('open') else t.get('profit'), bool(t.get('open'))) for t in trades],
                               [(c.get('acct'), c.get('t'), c.get('amt')) for c in cash], sorted(a.get('login') for a in accts),
                               [(a.get('login'), a.get('name')) for a in accts]], default=str).encode()).hexdigest()[:12]
 bars15 = {a: b.get('M15', []) for a, b in bars.items()}  # แท่ง 15 นาที = ครึ่งหนึ่งของไฟล์ ใช้แค่หน้าไม้ทั้งหมด -> แยกไฟล์
@@ -404,7 +428,7 @@ out = HERE / 'v4' / 'index.html'
 (DATA / 'stamp.json').write_text(json.dumps({'built': built, 'sig': SIG}), encoding='utf-8')
 stamp('done', built); DONE.append(1)
 # ขึ้นเว็บ (Cloudflare Pages มีล็อกอิน) ข้างหลัง ถ้าตั้ง "web" ใน config.json / upload to the web in the background
-if cfg.get('web') and (HERE / 'deploy_web.py').exists():  # ไม่มี "web" ใน config (คนทั่วไป) = ไม่อัปโหลดอะไร
+if cfg.get('web') and '--nodeploy' not in sys.argv and (HERE / 'deploy_web.py').exists():  # ไม่มี "web" ใน config (คนทั่วไป) = ไม่อัปโหลดอะไร
     import subprocess
     cmd = [sys.executable, '--deploy'] if getattr(sys, 'frozen', False) else [sys.executable.replace('python.exe', 'pythonw.exe'), str(HERE / 'deploy_web.py')]
     subprocess.Popen(cmd, cwd=HERE, env=dict(os.environ, TR_DATA_DIR=str(DATA)),

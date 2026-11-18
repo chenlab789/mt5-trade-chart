@@ -1,0 +1,195 @@
+0	XM makes you withdraw back to each deposit method until that method's deposits are fully returned; the excess (profit) can then go to any method · counted across all accounts for life · check the real figures at my.xm.com (XM may count deposits before Sep 2025 or deduct fees differently
+1	Drawdown is based on the balance of closed trades, not equity while holding · All accounts = the account with the deepest drop · Sharpe/AHPR/GHPR are per trade, not annualised
+2	Every trade is a box on the price chart from entry to exit. Green = profit, red = loss · Click a trade in the list and the chart jumps to it · ↑ ↓ keys move one trade at a time
+3	Like Sharpe, but divides by the volatility of losing trades only · Big wins are not counted as risk · Much higher than Sharpe = wins come in big chunks, losses in small bits
+4	All accounts, lifetime, regardless of the selected account/period · Green = best in the column · Trades/day: lower is better · Set each account's phase in config.json
+5	Real profit (from the money in the account, net of deposits/withdrawals) · Cumulative profit chart · Daily profit calendar (click any day to see its trades) · Monthly profit
+6	Trade Replay reads your trade history from MetaTrader 5 on your computer and shows where you trade well and where you leak. Your data never leaves your computer.
+7	Apps built with Python are often flagged by mistake · Only download from the Trade Replay GitHub page, then click Allow / Restore in your antivirus
+8	Trade Replay only reads data. It never sends orders and never sends your portfolio data off your computer (it only goes online to ask GitHub whether there is a new version
+9	While the trade was open, how far price ran in your favour (MFE) / against you (MAE) · Use it to see whether you take profit too early and whether your SL is wide enough
+10	Average return per trade ÷ volatility of returns (both up and down) · Higher = smoother profit, less swing · Above 0.3 per trade is good
+11	If you withdraw everything now, the order XM enforces: outstanding crypto first, then bank, the rest is your choice (check the real figures at my.xm.com
+12	MT5 does not store SL moves made later. The app records SL only for trades still open when it pulls data — the more often you open the app, the more complete your SL history
+13	Profit/loss relative to the risk set when the trade was opened (SL distance) · −1R = lost as planned · Loss beyond −1R = did not respect the SL
+14	The account you trade · Pulls open trades + floating P/L every second while the app is open (that account must be logged in to MT5 · the app will not switch accounts for you
+15	Removes the auto-updater + all app data + TradeReplay.exe, then closes the app · Does not touch MT5 or your trading accounts
+16	MT5 keeps running in the background (it must be open to pull data), it just does not show on screen/taskbar · Closing this app = MT5 shows again
+17	Copy info for a bug report (version, MT5 status, log) — account numbers and balances are masked, just paste and send it to the developer
+19	— on launch you see the previous data immediately while the app pulls new data in the background; the screen updates itself when done (the top shows
+20	By account = account money at end of day vs the day before, excluding deposits/withdrawals · Trades held overnight are valued at that day's close
+21	• No MT5 on your computer? Download it from your broker's website (works with any broker) · This app works with
+22	Turn off if you use an EA/trading bot (with several accounts the app has to switch accounts in MT5) · When off, pull manually in step 3
+23	Real deposits · Real withdrawals · Trading profit · Other items · XM negative balance reset, by year and account · All accounts, lifetime
+24	MT5 has not saved that account's password: in MT5 go to File → Login to Trade Account, pick the account, enter the password and
+25	How straight the cumulative profit line is · 1 = perfectly straight up · 0 = random · Negative = down
+26	Average compounded account growth per trade (what you actually got) · Much lower than AHPR = big losses ate a lot of profit
+27	With several accounts the app has to switch accounts in MT5 while pulling data, and EAs stop during that time · Settings → turn off
+28	Dashed line = closed exactly at the best point · Dots far below the line = profit left on the table · Click a dot to open the trade
+29	Only as much history as the broker keeps for that account. Closed accounts that can no longer log in cannot be pulled
+30	Average win vs average loss · 2 = a win is twice the size of a loss
+31	Skipped accounts: usually because MT5 has not saved that account's password — log in to that account in MT5 and
+32	SL unknown — MT5 does not store later SL moves, and this trade closed before the app could record it at launch
+33	Account change during the day (excluding deposits/withdrawals) · Overnight trades valued at the 1H candle close
+34	from the menu bar and the top bar (1 / 3 / 6 / 12 months, use ‹ › to step back through earlier periods, or
+35	Could not read any account — the web page was not overwritten / no account could be read, aborting
+36	The app finds every account this computer's MT5 has logged into · Account missing? In MT5 go to
+37	Could not read any account. Check that MT5 is open and logged in, and that Save password is ticked
+38	3 steps, no need to type any password into this app · Your data stays on your computer
+39	Set your own rules in Settings, then see how much the rule-breaking trades cost you
+40	Average account growth per trade (additive) · 1.01 = each trade grows the account by 1% on average
+41	Other brokers on MT5: trades and stats work, but deposits/withdrawals/bonuses may be misclassified, so
+42	Real profit = account money + money out − money in · Transfers between your own accounts excluded
+43	Merges symbol names that differ between brokers/accounts, e.g. GOLD# and GOLD24-7# count as one
+44	Trade open time (Thai time) · Darker = more money · Long-press a cell for details
+45	XM Standard/Micro accounts charge no commission; the trading cost is in the spread instead
+46	The app is damaged (MetaTrader5 library missing) — download Trade Replay again
+47	Gross profit ÷ gross loss · Above 1 = you make more than you lose · 1.5+ is good
+48	Pulling data (the app may switch accounts in MT5 meanwhile, then switch back
+49	Data, auto-updater and app files have been removed. You can close this page.
+50	Revenge = opening a new trade within 30 minutes of closing a loser · Rule switches are not saved yet
+51	one account at a time, then switches back to the original account (open trades are not affected) · If you run
+52	Data loaded. Pull again whenever you like (the app pulls automatically every time it opens
+53	How far most winners went negative = use it to size your SL · Click a dot to open the trade
+54	Trade open time (Thai time) Asia 05–14 · London 14–20 · New York 20–05
+55	0 = off · Every time a trade wins, what % of the profit to move to another account
+56	Add/remove accounts or set daily auto-update: the gear icon in the menu bar →
+57	No trades charged swap in this period (nothing held overnight, or swap was 0
+58	Cannot connect to MetaTrader 5 — keep MT5 open, then press Try again
+59	Works only with MT5 on a Windows computer (MT4 and the mobile app are not supported
+60	This is because the app has no paid developer certificate, it is not a virus · Click
+61	Settings → Hide balances: money figures become % so you can share screenshots
+62	Try a longer period, or change the account/symbol at the top right
+63	The deepest the account ever fell from its peak — smaller is better
+64	This SL was matched from MT5's log on your computer (time+side+lot) and may be off
+65	in this period · The broker may have delisted this symbol · Its trades are still counted in the stats
+67	Net profit ÷ number of trades = edge per trade (Expected Payoff
+68	What % of trades win — high alone is not enough, look at it together with RR
+69	— the previous period has too few trades to compare, showing current figures only
+70	Real profit this period = closing money − opening money − (in − out
+71	when entering the password (this app switches accounts using the password MT5 remembers
+72	Open the Trade Replay app on your computer and open this page from inside the app
+73	EAs stop working while switching — do not pull at that time, and turn off
+74	The Trade Replay app has closed — open it again
+75	Lost connection to MT5 while pulling — keep MT5 open and try again
+76	Off by default, because adding on a swing is part of your plan
+77	No accounts found yet — log in to an account in MT5 first, then press Scan again
+78	Trades with a known SL at entry · R = profit ÷ planned risk
+79	Real data from MT5 · All figures are from closed trades
+80	Choose which symbol's chart to view · To filter numbers across the app use the menu
+81	Click Copy, then paste and send it (account numbers and balances are masked
+82	— other brokers' trades can be pulled, but deposits/withdrawals/bonuses may be misclassified
+83	% of the balance at the time (from each account's real balance
+84	The 15 worst trades in this period · Click a trade to see it on the chart
+85	Based on all trades of this account, regardless of the selected period
+86	The 15 best trades in this period · Click a trade to see it on the chart
+87	Each account is shown in its own currency (USD, USC, THB, etc.
+88	Not imported yet — run python import_taxreport.py
+89	What % of the favourable move your winners captured
+90	Average profit per day, grouped by how many trades were opened that day
+91	times · paid to your XM wallet, counted as profit not capital
+92	calendar days (days without trading count as 0 · trading days
+93	Add/remove MT5 accounts and set a daily pull time
+95	Accounts whose password MT5 has not saved are skipped when pulling
+96	Click the start day, then the end day · Dot = day with closed trades
+97	or more, losing on average in every group → the cap you should set
+98	Every month in the selected period · Tap a bar to see the numbers
+100	Only accounts in the main currency are summed, different currencies are not mixed
+101	Shown as % of deposits instead · for sharing screenshots
+102	Never opened a trade within 1 hour after 2 losses in a row
+103	Hover the chart to see each trade · Click to open it
+104	Account lifetime · Transfers between your own accounts excluded
+105	By closed trades = sum of profit of trades closed that day
+106	Overnight fee on trades held through the broker's rollover
+107	Per day, week, month, quarter and per symbol
+108	Total loss if every open trade hits its SL now
+109	Winners went this far negative on average before turning positive
+110	— log in in MT5 and tick Save password first
+111	No point found yet where trading more days lose in every group
+112	Trades that broke no rule (rules can be toggled in Settings
+113	times · account blown below zero, XM reset it to 0
+114	From the real money in the account, including open trades
+115	See the details below, then try again
+116	min · The first pull can take several minutes if you trade a lot
+117	needs to switch accounts in MT5. Wait until trades are closed, or press
+118	Accounts · Pull data again · Auto-update
+119	How many trades broke each rule, what it cost · Rules can be toggled
+120	Remove both the data and the auto-updater
+121	Drag to pan · Scroll to zoom · Click a box to open the trade
+122	Pick your time zone, then press Pull everything again
+123	MetaTrader 5 was not found on this computer
+124	Gross profit of winners ÷ gross loss of losers · loss
+125	Closed at a loss beyond 0.5% of price without hitting SL
+126	Auto = follows your device's dark/light mode
+127	Step by step: what each number means
+128	MT5 is open but no account is logged in
+129	Adding to the same side while the open trade is negative
+130	but not connected to the broker server yet — check your internet
+131	and when MT5 is on another account) the app will
+133	Today's figure = profit at close − value at start of day
+134	Dividends, fees, adjustments (not trades
+135	MT5 report style · Hover a name for its explanation
+136	Deposits fully returned to source, withdraw via any method
+137	Count money transferred into this account as a vault move
+138	Opening again sooner than this after a loss = revenge
+139	Opened a new trade within 1 hour after 2 losses in a row
+140	you can see which trades a number comes from
+141	No cache yet (live mode does not switch accounts
+142	Page by page: what each number means
+143	Could not check for a new version (no internet?
+144	Cannot start MT5 / cannot start MT5
+145	Open MetaTrader 5 and log in to your account
+146	Largest rise of cumulative profit from its lowest point
+147	Balances hidden · Turn off in Settings
+148	Settings → Accounts · Pull data again →
+149	Buy vs Sell in the selected period
+150	Which time, which day, how long you hold to make money
+151	then pull manually when the EA is not running
+152	trades · grouped by size vs the average
+153	Trades that lost more than 2× the average loss
+154	Do a few big trades make most of the money?
+155	This page is used inside the Trade Replay app
+156	Trades losing more than 2× are the problem
+157	same icon you trade with) and leave it running
+158	Commission + Fee (already deducted from profit
+159	Live data from MetaApi every 15 minutes
+160	Deposits fully returned, this part is profit
+161	Pull data every time the app opens
+162	Currently fully supports XM only
+163	If MT5 is logged in to the live account
+164	items · faded = internal transfer, not counted
+165	trades without SL — unlimited risk
+166	Held from before, closed today
+167	Really improving? Since day one
+168	No accounts yet — add an account first
+169	days · periods shorter than this are skipped
+170	Summarised for you, no need to dig through tables
+171	Add an account first, then pull data
+172	Accounts & data — Trade Replay
+173	Keep MT5 open, then press
+174	Loss beyond 1R = did not close at SL
+175	Trades that were well up but closed for little
+176	Limit reached. Close the screen, stop trading today
+177	pulls only that account, no account switching
+178	deposits/withdrawals/bonuses may be misclassified
+179	Above 3 = recovers well from drops
+180	Captured of the move
+181	Do heavy-trading days end red?
+182	Stop for the day after this many SL hits
+183	trades without SL — unlimited risk
+184	— log in to that account in MT5 first
+185	Last 30 days vs before.
+186	XM credited (negative balance reset + rewards
+187	Commission + fees per trade
+188	Currently fully supports XM only
+189	If you had skipped the losing rule-breaking trades
+190	accounts (see details below
+191	Average return ÷ volatility
+192	Ready, press pull data
+193	Details (for bug reports
+194	Already included in each trade's profit
+195	Like Sharpe but counts only the downside
+196	Antivirus blocked/deleted the file
+197	MT5 hidden · click to show
+198	MT5 visible · click to hide
+199	Worst cells (≥3 trades

@@ -219,3 +219,4 @@ html{scrollbar-gutter:stable}
 .dpop{max-width:calc(100vw - 24px);box-sizing:border-box}
 .dpms{grid-template-columns:repeat(2,minmax(0,1fr))}.dpg{grid-template-columns:repeat(7,minmax(0,1fr))}.dpm{min-width:0}
 @media(min-width:641px) and (max-width:1099px){.pills b{white-space:nowrap}.ln .in{flex-wrap:wrap;height:auto;min-height:56px;padding-block:8px;row-gap:6px}}
+.lsel{font:inherit;font-size:14px;padding:8px 32px 8px 12px;border-radius:10px;border:1px solid var(--sep);background:transparent;color:var(--tx);cursor:pointer;min-width:130px}.lsel option{color:#1d1d1f;background:#fff}

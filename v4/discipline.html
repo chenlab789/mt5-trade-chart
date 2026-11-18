@@ -1,5 +1,5 @@
 <!doctype html><html lang="th"><head><meta charset="utf-8"><script>/* ธีม: auto ตามเครื่อง / light / dark (ตั้งค่า) — ใส่ใน head กันจอขาววาบ */(function(){var t='auto';try{t=localStorage.getItem('v4-theme')||'auto'}catch(e){}var r=document.documentElement,mq=matchMedia('(prefers-color-scheme: dark)');function ap(){var d=t==='dark'||(t!=='light'&&mq.matches);r.classList.toggle('dk',d);if(t!=='auto')r.dataset.theme=t;else delete r.dataset.theme;var m=document.querySelector('meta[name=theme-color]');if(m)m.content=d?'#000000':'#f5f5f7'}ap();mq.addEventListener&&mq.addEventListener('change',ap);window.THEME=t;window.ISDARK=function(){return r.classList.contains('dk')}})();</script><link rel="icon" type="image/png" href="icon.png"><link rel="apple-touch-icon" href="icon.png"><link rel="manifest" href="manifest.webmanifest"><meta name="apple-mobile-web-app-capable" content="yes"><meta name="mobile-web-app-capable" content="yes"><meta name="apple-mobile-web-app-status-bar-style" content="default"><meta name="apple-mobile-web-app-title" content="Trade Replay"><meta name="theme-color" content="#f5f5f7"><meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover"><title>วินัย — Trade Replay</title>
-<link rel="stylesheet" href="style.css">
+<link rel="stylesheet" href="style.css"><script src="i18n.js"></script>
 <style>
 .rule{display:grid;grid-template-columns:1fr 110px 140px 52px;gap:16px;align-items:center;padding:20px 28px;position:relative;transition:background .2s}
 .rule+.rule:before{content:"";position:absolute;top:0;left:28px;right:28px;border-top:1px solid #f0f0f2}.rule:hover{background:#f9fafb}
@@ -21,7 +21,7 @@
  <section class="s"><h2 class="st rv">30 วันล่าสุด เทียบก่อนหน้า. <span>ดีขึ้นหรือแย่ลง</span></h2><div class="b rv" id="cmp" style="padding:12px 30px"></div></section>
  <section class="s"><h2 class="st rv">กำไรที่หลุดมือ. <span>ไม้ที่เคยบวกเยอะแต่ปิดได้น้อย</span></h2><div class="b rv" style="padding:14px 28px 18px"><table class="num"><thead><tr><th>ไม้</th><th>เคยบวกสุด</th><th>ได้จริง</th><th>ทิ้งไว้</th><th>เก็บได้</th></tr></thead><tbody id="left"></tbody></table></div></section>
  <section class="s"><h2 class="st rv">หัวร้อน. <span>แพ้ติด 2 ไม้แล้วเปิดใหม่ภายใน 1 ชม.</span></h2><div class="rv" id="tilt"></div></section>
- <footer>พรีวิว v4 · แก้มือ = เปิดไม้ใหม่ภายใน 30 นาทีหลังปิดไม้แพ้ · สวิตช์กฎยังไม่จำค่า</footer></div>
+ <footer>แก้มือ = เปิดไม้ใหม่ภายใน 30 นาทีหลังปิดไม้แพ้ · สวิตช์กฎยังไม่จำค่า</footer></div>
 <script src="../data.js"></script><script src="app.js"></script><script src="detail.js"></script>
 <script>
 nav('discipline','วินัย');
@@ -45,7 +45,7 @@ function ifno(){const c=clean(),bad=T.filter(t=>!c.includes(t)),now=ALL.net,wo=n
 const cut=T.at(-1).t1-30*86400,A=stats(T.filter(t=>t.t1>cut)),Bf=stats(T.filter(t=>t.t1<=cut));
 const C2=[['วินเรท',Bf.wr,A.wr,'%',0,Bf.n>=5],['Profit Factor',Bf.pf,A.pf,'',2,Bf.n>=5&&Bf.pf!=null],['RR เฉลี่ย',Bf.rr,A.rr,'',2,Bf.n>=5&&Bf.rr!=null],['ได้เฉลี่ยต่อไม้',Bf.exp,A.exp,'$',2,Bf.n>=5],['เก็บกำไรได้',Bf.cap,A.cap,'%',0,Bf.n>=5]];
 $('#cmp').innerHTML=`<div class="m" style="font-size:14px;padding:10px 0 4px">30 วันล่าสุด ${A.n} ไม้ · ก่อนหน้า ${Bf.n} ไม้${Bf.n<5?' — ช่วงก่อนหน้ามีไม้น้อยเกินจะเทียบ เลยแสดงแค่ตัวเลขปัจจุบัน':''}</div>`+C2.map(([k,a,b,u,d,okc])=>{const f=v=>v==null?'–':u==='$'?money(v):fmt(v,d)+u,up=okc&&b>=a;
- return `<div class="cmp num"><span class="m">${k}</span><span class="track"><i style="width:${okc&&Math.max(a,b)>0?Math.max(0,b)/Math.max(a,b)*100:100}%;background:${okc?(up?'var(--win)':'var(--warn)'):'#d2d2d7'}"></i></span><span style="text-align:right;font-weight:600;color:${okc?(up?'var(--win)':'var(--warn)'):'var(--tx)'}">${okc?(up?'▲ ':'▼ ')+f(a)+' → ':''}${f(b)}</span></div>`}).join('');
+ return `<div class="cmp num"><span class="m">${k}</span>${okc?`<span class="track"><i style="width:${Math.max(a,b)>0?Math.max(0,b)/Math.max(a,b)*100:100}%;background:${up?'var(--win)':'var(--warn)'}"></i></span>`:'<span></span>'}<span style="text-align:right;font-weight:600;color:${okc?(up?'var(--win)':'var(--warn)'):'var(--tx)'}">${okc?(up?'▲ ':'▼ ')+f(a)+' → ':''}${f(b)}</span></div>`}).join('');
 // กำไรหลุดมือ
 $('#left').innerHTML=T.filter(t=>t.mfe!=null).map(t=>({t,mf:t.mfe*t.ppt,lf:Math.max(0,t.mfe*t.ppt-t.profit)})).sort((a,b)=>b.lf-a.lf).slice(0,6).map(({t,mf,lf})=>
  `<tr onclick="location.href='trades.html#${t.i}'"><td><span class="tg ${t.side}">${t.side.toUpperCase()}</span>#${t.i} · ${dts(t.t0)}</td><td class="w">${money(mf)}</td><td class="${cls(t.profit)}">${money(t.profit)}</td><td style="color:var(--warn)">${money(lf,false)}</td><td>${t.profit<0?'<span class="l">กลับเป็นขาดทุน</span>':mf>0?Math.round(t.profit/mf*100)+'%':'–'}</td></tr>`).join('');

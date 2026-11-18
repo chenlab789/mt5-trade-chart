@@ -9,7 +9,7 @@ from playwright.sync_api import sync_playwright
 
 V4 = (pathlib.Path(__file__).resolve().parent.parent / 'v4').as_uri() + '/'
 PAGES = ['index', 'trades', 'stats', 'discipline']
-num = lambda s: float(s.replace('$', '').replace(',', '').replace('−', '-').replace('+', '') or 0)
+num = lambda s: float(s.replace('⁠', '').replace('$', '').replace(',', '').replace('−', '-').replace('+', '') or 0)
 FAIL = []
 def check(ok, msg):
     print(('  ok  ' if ok else '  FAIL ') + msg)
