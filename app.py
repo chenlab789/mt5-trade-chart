@@ -265,6 +265,25 @@ def recover_switch():
         log('recover_switch', repr(e))
 
 
+def live_switch(c):
+    """เปิดโปรแกรม: MT5 อยู่บัญชีอื่น -> สลับไปบัญชีดึงสด (live_login) ให้เอง (ใช้รหัสที่ MT5 Save password ไว้)"""
+    lg = int(c.get('live_login') or 0)
+    if not lg:
+        return
+    st = mt5_status()
+    if not st.get('ok') or st['account']['login'] == lg:
+        return
+    srv = next((a.get('server') for a in c.get('accounts') or [] if int(a.get('login') or 0) == lg), None)
+    try:
+        import MetaTrader5 as m
+        with MT:
+            ok = m.login(lg, server=srv) if srv else m.login(lg)
+            err = None if ok else m.last_error()
+        log('live switch', st['account']['login'], '->', lg, ok, err or '')
+    except Exception as e:
+        log('live switch', repr(e))
+
+
 # ---------- ข้อมูลสด (เฉพาะบัญชี config "live_login") ----------
 # ทุก 1 วิ ตอนมีหน้าเปิดอยู่: อ่านไม้ที่เปิด + equity ของบัญชีที่ login อยู่ (อ่านอย่างเดียว ไม่สลับบัญชี)
 # ไม้เปิด/ปิด/ลาก SL-TP/ปิดบางส่วน -> ดึงเฉพาะบัญชีนี้ (build --only) แล้วหน้าเว็บ reload เองผ่าน stamp
@@ -749,6 +768,7 @@ def main():
         mt5_hide(True)
     log('start', DATA, 'frozen' if FROZEN else 'dev')
     c = cfg_load()
+    live_switch(c)
     if c.get('accounts') and (DATA / 'data.js').exists() and c.get('auto_build', True):
         # เปิดด้วยข้อมูลรอบก่อนทันที แล้วดึงใหม่ข้างหลัง (หน้าเว็บ reload เองเมื่อเสร็จ)
         # MT5 อยู่บัญชีสด (live_login) = ดึงแค่บัญชีนี้ ไม่สลับบัญชีระหว่างเทรด · อยู่บัญชีอื่น = ดึงทุกบัญชีตามปกติ
