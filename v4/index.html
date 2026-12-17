@@ -47,7 +47,7 @@ $("#ey").textContent=`${S.net<0?"ขาดทุนสุทธิ":"กำไ�
 $('#net').textContent=money(S.net);$('#net').className='h1 num '+cls(S.net); // สีตามบวก/ลบ (เคยเขียวตายตัว ติดลบก็เขียว)
 $('#lead').innerHTML=`<b class="num" style="color:var(${S.net>0?'--win':S.net<0?'--loss':'--tx'})">${S.net>0?'+':S.net<0?'−':''}${fmt(Math.abs(S.net/PBASE*100),1)}%</b> ${PBLAB} · <b class="num">${S.n}</b> ไม้${cum.at(-1)>=Math.max(...cum)?' · ยอดสูงสุดใหม่':''}`;
 function drawEq(){const md=ls('v4-eqx','trade');$$('#eqx b').forEach(b=>b.classList.toggle('on',b.dataset.x===md));
- equity($('#eq'),T,{hpx:320,mode:md,marks:PCASH.C.filter(c=>!['int','err'].includes(ckind(c))),onClick:t=>location.href='trades.html#'+t.i});
+ equity($('#eq'),T,{hpx:320,mode:md,pivot:PIV,marks:PCASH.C.filter(c=>!['int','err'].includes(ckind(c))),onClick:t=>location.href='trades.html#'+t.i});
  $('#eqlg').style.display=md==='time'?'flex':'none';
  $('#xax').innerHTML=md==='time'?[0,1/3,2/3,1].map(f=>`<span>${dmy(T[0].t0+f*(T.at(-1).t1-T[0].t0))}</span>`).join(''):[...new Set([0,Math.round(T.length/3),Math.round(T.length*2/3),T.length-1].map(i=>Math.min(i,T.length-1)))].map(i=>`<span>#${i+1} · ${dmy(T[i].t1)}</span>`).join('')}
 drawEq();$('#eqx').onclick=e=>{const b=e.target.closest('b');if(!b)return;lset('v4-eqx',b.dataset.x);drawEq()};

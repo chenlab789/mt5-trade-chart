@@ -30,8 +30,10 @@ if(!SET.vault){const c={};RAW_CASH.filter(x=>x.acct===SET.battle&&x.amt<0).forEa
 let SEL=ls('v4-acct',String(LIVE.login));if(SEL!=='all'&&!ACCTS.some(a=>String(a.login)===SEL))SEL=String(LIVE.login);
 // ช่วงสำเร็จรูป = นับเป็นเดือนปฏิทิน: 1 เดือน = วันที่ 1 ถึงวันนี้ · 3 เดือน = 2 เดือนก่อนเต็มเดือน + เดือนนี้ถึงวันนี้ ฯลฯ
 // ‹ › เลื่อนย้อนทีละช่วง (v4-off = ย้อนกี่เดือน) ช่วงย้อนหลัง = วันที่ 1 ถึงสิ้นเดือน
-const PSHORT={m1:'1M',m3:'3M',m6:'6M',m12:'1Y',all:'ทั้งหมด'}; // มือถือ: ป้ายสั้น ให้ครบในแถวเดียว
-const PERS=[['m1','1 เดือน',1],['m3','3 เดือน',3],['m6','6 เดือน',6],['m12','12 เดือน',12],['all','ทั้งหมด',0]];
+// จุดเปลี่ยน = เวลาที่ถือเป็นจุดตั้งต้นใหม่ (ตั้งในหน้าตั้งค่า หรือ config "pivot") รูปแบบ YYYY-MM-DDTHH:MM เวลาเดียวกับไม้ · ไม่ตั้ง = ไม่มีปุ่ม/หมุด
+const PIVS=String(SET.pivot||META.pivot||'').trim().replace(' ','T'),PIV=(()=>{if(!PIVS)return null;const v=Date.parse((PIVS.length<=10?PIVS+'T00:00':PIVS.slice(0,16))+':00Z')/1000;return isNaN(v)?null:v})();
+const PSHORT={m1:'1M',m3:'3M',m6:'6M',m12:'1Y',pv:'จุดเปลี่ยน',all:'ทั้งหมด'}; // มือถือ: ป้ายสั้น ให้ครบในแถวเดียว
+const PERS=[['m1','1 เดือน',1],['m3','3 เดือน',3],['m6','6 เดือน',6],['m12','12 เดือน',12],...(PIV?[['pv','ตั้งแต่จุดเปลี่ยน',0]]:[]),['all','ทั้งหมด',0]];
 let PER=ls('v4-per','all');PER={d30:'m1',d90:'m3',d365:'m12'}[PER]||PER;const OFF=Math.max(0,+ls('v4-off','0')||0);const CF=ls('v4-from',''),CT=ls('v4-to','');if(PER==='custom'?!(CF&&CT):!PERS.some(p=>p[0]===PER))PER='all';
 const dStart=k=>Date.parse(k+'T00:00:00Z')/1000; // วันที่ YYYY-MM-DD -> วินาที (สเกลเวลาเครื่องเดียวกับไม้)
 const ASSETS=[...new Set(RAW_TRADES.map(t=>t.asset))].sort((a,b)=>RAW_TRADES.filter(t=>t.asset===b).length-RAW_TRADES.filter(t=>t.asset===a).length);
@@ -49,7 +51,7 @@ const NOWT=Math.max(Math.floor(Date.now()/1000)+(+(META.tz??7))*3600-86400,...RA
 const TALL=RAW_TRADES.filter(t=>!t.open&&inSelT(t)).sort((a,b)=>a.t1-b.t1);
 // ช่วงเวลา: ปุ่มสำเร็จรูปนับย้อนจากข้อมูลล่าสุด · เลือกวันที่เอง = ตั้งแต่ 00:00 วันแรก ถึง 24:00 วันสุดท้าย
 const NOWD=new Date((Math.floor(Date.now()/1000)+TZ*3600)*1000),NOWY=NOWD.getUTCFullYear(),NOWM=NOWD.getUTCMonth(),mS=(y,m)=>Date.UTC(y,m,1)/1000;
-const pRange=(k,off=0)=>{const p=PERS.find(x=>x[0]===k);if(p[2]){const e=NOWM-off,a=mS(NOWY,e-p[2]+1);return {a,b:off?mS(NOWY,e+1):Math.max(NOWT,Date.UTC(NOWY,NOWM,NOWD.getUTCDate()+1)/1000)}}return {a:TALL.length?Math.min(TALL[0].t0,...TALL.map(t=>t.t0)):NOWT,b:NOWT}};
+const pRange=(k,off=0)=>{const p=PERS.find(x=>x[0]===k);if(k==='pv')return {a:PIV,b:NOWT};if(p[2]){const e=NOWM-off,a=mS(NOWY,e-p[2]+1);return {a,b:off?mS(NOWY,e+1):Math.max(NOWT,Date.UTC(NOWY,NOWM,NOWD.getUTCDate()+1)/1000)}}return {a:TALL.length?Math.min(TALL[0].t0,...TALL.map(t=>t.t0)):NOWT,b:NOWT}};
 const RANGE=PER==='custom'?{a:dStart(CF),b:dStart(CT)+86400}:pRange(PER,PER==='all'?0:OFF);
 const T=TALL.filter(t=>t.t1>RANGE.a&&t.t1<=RANGE.b),OPEN=RAW_TRADES.filter(t=>t.open&&inSelT(t));
 // ----- เตรียมไม้: ทิศ, ระยะวิ่ง, SL/TP, R -----
@@ -288,6 +290,7 @@ function openSettings(){const n=(k,lab,sub,step,min)=>`<div class="row"><span>${
   <h4>กฎของคุณ</h4><div class="grpw">${n('maxLot','lot สูงสุดต่อไม้','เกินนี้ = ผิดกฎ lot เกิน',0.01,0.01)}${n('maxOpen','ไม้เปิดพร้อมกันสูงสุด','ใช้ในการ์ดวันนี้',1,1)}${n('slDay','โดน SL กี่ไม้แล้วหยุดวันนั้น','ใช้ในการ์ดวันนี้',1,1)}${n('revMin','เปิดใหม่เร็วกว่านี้หลังแพ้ = แก้มือ','หน่วยนาที',5,1)}</div>
   <h4>นับเป็นผิดกฎ</h4><div class="grpw">${Object.keys(FLN).map(f=>tg('r:'+f,FLN[f],FLD[f],SET.rules[f])).join('')}</div>
   <h4>โยกกำไรเก็บ (Vault)</h4><div class="grpw">${n('vaultPct','% ของกำไรไม้ชนะที่ต้องโยก','0 = ไม่ใช้ · ทุกครั้งที่ไม้ชนะ ควรโยกกำไรกี่ % ไปเก็บไว้อีกบัญชี',1,0)}${ac('battle','เลขบัญชีพอร์ตรบ','บัญชีที่ใช้กฎนี้')}${ac('vault','เลขบัญชี vault','นับเงินที่โอนเข้าบัญชีนี้เป็นการโยก')}</div>
+  <h4>จุดเปลี่ยน</h4><div class="grpw"><div class="row"><span>ตั้งแต่เมื่อไหร่<i>ปุ่ม "ตั้งแต่จุดเปลี่ยน" + เส้นส้มบนกราฟ · ว่าง = ไม่ใช้</i></span><span style="display:flex;gap:8px;align-items:center"><input type="datetime-local" id="pvin" class="num" value="${PIVS.length<=10&&PIVS?PIVS+'T00:00':PIVS.slice(0,16)}" style="font:inherit;font-size:13px;padding:5px 8px;border:1px solid var(--sep);border-radius:8px;background:transparent;color:inherit"><button class="btn ghost" id="pvlow" title="ตั้งที่จุดต่ำสุดของกราฟกำไรสะสม (บัญชีที่เลือกอยู่ ตลอดอายุ)" style="white-space:nowrap">ใช้หลุมลึกสุด</button></span></div></div>
   <h4>การแสดงผล</h4><div class="grpw"><div class="row"><span>ธีม<i>อัตโนมัติ = ตามโหมดมืด/สว่างของเครื่อง</i></span><span class="seg" id="thm">${[['auto','อัตโนมัติ'],['light','สว่าง'],['dark','มืด']].map(([k,l])=>`<b data-t="${k}" class="${(window.THEME||'auto')===k?'on':''}">${l}</b>`).join('')}</span></div><div class="row"><span>ภาษา</span><select class="lsel" id="lng">${LANGS.map(([k,l])=>`<option value="${k}"${(window.LANG||'th')===k?' selected':''}>${l}</option>`).join('')}</select></div>${tg('hide','ซ่อนยอดเงิน','แสดงเป็น % ของเงินฝากแทน · ไว้แคปให้คนอื่นดู',SET.hide)}</div>
   <div class="sh-f"><button class="btn ghost" id="sreset">ค่าเริ่มต้น</button><button class="btn" id="ssave">บันทึก</button></div>`);
  $('#sx').onclick=closeSheet;
@@ -295,8 +298,10 @@ function openSettings(){const n=(k,lab,sub,step,min)=>`<div class="row"><span>${
  $$('.stp button').forEach(b=>b.onclick=()=>{const i=$(`.stp input[data-k="${b.dataset.k}"]`);i.value=Math.max(+i.min,+(+i.value+ +b.dataset.d).toFixed(2))});
  $$('.sheet .tg2').forEach(s=>s.onclick=()=>s.classList.toggle('off'));
  $('#sreset').onclick=()=>{lset('v4-set','{}');location.reload()};
+ // หลุมลึกสุด = หลังไม้ที่ทำให้กำไรสะสมต่ำสุด (ปัดขึ้นเป็นนาทีถัดไป ไม้ที่ปิดนาทีเดียวกันอยู่ฝั่ง "ก่อน")
+ $('#pvlow').onclick=()=>{let c=0,lo=0,at=null;for(const t of TALL){c+=t.profit;if(c<lo){lo=c;at=t.t1}}if(at==null)return;const d=D((Math.floor(at/60)+1)*60);$('#pvin').value=d.toISOString().slice(0,16)};
  $('#ssave').onclick=()=>{$$('.stp input').forEach(i=>SET[i.dataset.k]=Math.max(+i.min,+i.value||SET_DEF[i.dataset.k]));
-  $$('.acin').forEach(i=>{const v=parseInt(i.value,10);if(v>0)SET[i.dataset.k]=v});$$('.sheet .tg2').forEach(s=>{const on=!s.classList.contains('off'),k=s.dataset.t;if(k.startsWith('r:'))SET.rules[k.slice(2)]=on;else SET[k]=on});saveSet();location.reload()}}
+  $$('.acin').forEach(i=>{const v=parseInt(i.value,10);if(v>0)SET[i.dataset.k]=v});SET.pivot=$('#pvin').value===String(META.pivot||'').slice(0,16)?'':$('#pvin').value||(META.pivot?'off':'');$$('.sheet .tg2').forEach(s=>{const on=!s.classList.contains('off'),k=s.dataset.t;if(k.startsWith('r:'))SET.rules[k.slice(2)]=on;else SET[k]=on});saveSet();location.reload()}}
 // ===== Export รูปสรุป (1080x1350) =====
 function openShare(){sheet(`<div class="sh-h"><b>Export รูป</b><span class="sh-x" id="sx">ปิด</span></div>
   <div class="row" style="background:#fff;border-radius:12px"><span>ซ่อนยอดเงิน<i>แสดงเป็น % ของเงินฝาก</i></span><span class="tg2${SET.hide?'':' off'}" id="shh"></span></div>
@@ -337,10 +342,13 @@ function equity(el,L,o={}){const W=1100,H=o.h||300,p=10,byTime=o.mode==='time',V
  // หมุดฝาก (เขียว) / ถอน (แดง) / โยก vault (ม่วง) ใต้กราฟ เฉพาะโหมดตามเวลา
  const MK=byTime&&o.marks?o.marks.filter(c=>c.t>=ta&&c.t<=tb).map(c=>{const k=ckind(c),col=k==='dep'?'#34c759':k==='vault'?'#af52de':c.amt>0?'#34c759':'#ff3b30',x=(p+(c.t-ta)/((tb-ta)||1)*(W-2*p)).toFixed(1);
   return `<line x1="${x}" x2="${x}" y1="${H-18}" y2="${H}" stroke="${col}" stroke-width="3" stroke-linecap="round" vector-effect="non-scaling-stroke"><title>${dts(c.t)} · ${CKN[k]} ${money(c.amt)}</title></line>`}).join(''):'';
+ // หมุดจุดเปลี่ยน (เส้นส้มประ) ต่อไม้ = หลังไม้สุดท้ายที่ปิดก่อนจุดเปลี่ยน · ตามเวลา = ตามเวลาจริง · อยู่นอกกราฟ = ไม่วาด
+ const PX=(()=>{const v=o.pivot;if(v==null||v<=ta||v>=tb)return null;if(byTime)return p+(v-ta)/((tb-ta)||1)*(W-2*p);const n=L.filter(t=>t.t1<=v).length;return n&&n<L.length?X(n):null})();
  el.classList.add('cw');el.innerHTML=`<svg viewBox="0 0 ${W} ${H}" preserveAspectRatio="none" style="width:100%;height:${o.hpx||H}px;display:block">
   <defs><linearGradient id="${id}" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#0071e3" stop-opacity=".2"/><stop offset="1" stop-color="#0071e3" stop-opacity="0"/></linearGradient></defs>${o.grid===false?'':g}
   <line x1="0" x2="${W}" y1="${Y(0)}" y2="${Y(0)}" stroke="rgba(0,0,0,.18)" stroke-dasharray="3 4" vector-effect="non-scaling-stroke"/>
-  <path d="${d} L ${X(V.length-1)} ${H} L ${X(0)} ${H} Z" fill="url(#${id})"/><path d="${d}" fill="none" stroke="#0071e3" stroke-width="2.4" stroke-linejoin="round" vector-effect="non-scaling-stroke"/>${MK}</svg>
+  <path d="${d} L ${X(V.length-1)} ${H} L ${X(0)} ${H} Z" fill="url(#${id})"/><path d="${d}" fill="none" stroke="#0071e3" stroke-width="2.4" stroke-linejoin="round" vector-effect="non-scaling-stroke"/>${MK}${PX!=null?`<line x1="${PX}" x2="${PX}" y1="0" y2="${H}" stroke="#ff9500" stroke-width="1.6" stroke-dasharray="5 4" vector-effect="non-scaling-stroke"/>`:''}</svg>
+  ${PX!=null?`<div class="pvl" style="position:absolute;top:-2px;left:${PX/W*100}%;transform:translateX(${PX/W>.85?'calc(-100% - 6px)':'6px'});font-size:12px;font-weight:600;color:#c93400;background:rgba(255,149,0,.12);border-radius:6px;padding:2px 7px;pointer-events:none;white-space:nowrap">จุดเปลี่ยน ${dmy(o.pivot)}</div>`:''}
   <div class="vl"></div><div class="hdot"></div><div class="tip num"></div>`;
  if(o.static)return;const vl=el.querySelector('.vl'),dot=el.querySelector('.hdot'),tip=el.querySelector('.tip');
  const near=e=>{const r=el.getBoundingClientRect(),f=((e.clientX-r.left)/r.width*W-p)/(W-2*p);let b=1;for(let i=1;i<V.length;i++)if(Math.abs(FX[i]-f)<Math.abs(FX[b]-f))b=i;return b};

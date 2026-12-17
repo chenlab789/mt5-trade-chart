@@ -422,7 +422,7 @@ trades = [{k: v for k, v in t.items() if v is not None and v != ''} for t in tra
 (DATA / 'bars15.js').write_text('const BARS_M15=%s;' % json.dumps(bars15, separators=(',', ':')), encoding='utf-8')
 (DATA / 'data.js').write_text('const BARS=%s;const RAW_TRADES=%s;const RAW_CASH=%s;const ACCTS=%s;const META=%s;const BUILT=%s;const RAW_OTHER=%s;' % (
     json.dumps(bars, separators=(',', ':')), json.dumps(trades, separators=(',', ':')), json.dumps([c for c in cash if c.get('kind') != 'other'], separators=(',', ':')), json.dumps(accts),
-    json.dumps({'sig': SIG, 'maxLot': MAX_LOT, 'tz': TZ_OUT, 'vaultPct': float(cfg.get('vault_pct', 0)), 'primary': collections.Counter(t['asset'] for t in trades).most_common(1)[0][0] if trades else ''}),
+    json.dumps({'sig': SIG, 'maxLot': MAX_LOT, 'tz': TZ_OUT, 'vaultPct': float(cfg.get('vault_pct', 0)), 'pivot': str(cfg.get('pivot') or ''), 'primary': collections.Counter(t['asset'] for t in trades).most_common(1)[0][0] if trades else ''}),
     json.dumps(built), json.dumps([c for c in cash if c.get('kind') == 'other'])), encoding='utf-8')
 out = HERE / 'v4' / 'index.html'
 (DATA / 'stamp.json').write_text(json.dumps({'built': built, 'sig': SIG}), encoding='utf-8')
