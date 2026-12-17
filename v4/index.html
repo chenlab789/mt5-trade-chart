@@ -112,14 +112,41 @@ function renderCal(){const src=CM==='eq'?DPL:CBD,first=DPK[0]||dkey(T[0].t1),[fy
   ${canNext?'<button class="btn ghost" id="ct" style="padding:6px 12px">เดือนนี้</button>':''}<div style="flex:1"></div>
   <div class="seg" id="cmode"><b data-m="eq" class="${CM==='eq'?'on':''}">ตามพอร์ต</b><b data-m="cl" class="${CM==='cl'?'on':''}">ตามไม้ที่ปิด</b></div></div>
   <div class="calw"><div style="position:relative"><div class="cg">${g}</div><div class="ctip num" id="ctp"></div></div>
-  <div class="cs num"><div class="k"><small>${CM==='eq'?'พอร์ตเปลี่ยนไปทั้งเดือน':'กำไรไม้ที่ปิดทั้งเดือน'}</small><b class="${cls(tot)}">${money(tot)}</b></div>
-   <div class="k"><small>วันบวก / วันลบ</small><b><span class="w">${pos.length}</span> <span class="m" style="font-size:20px">/</span> <span class="l">${neg.length}</span></b></div>
-   <div class="k"><small>วันที่ดีสุด</small><b class="w" style="font-size:22px">${best&&best[0].pl>0?money(best[0].pl)+` <span class="m" style="font-size:14px">${best[1]}/${CMO+1}</span>`:'–'}</b></div>
-   <div class="k"><small>วันที่แย่สุด</small><b class="l" style="font-size:22px">${worst&&worst[0].pl<0?money(worst[0].pl)+` <span class="m" style="font-size:14px">${worst[1]}/${CMO+1}</span>`:'–'}</b></div>
+  <div class="cs num" style="position:relative"><div class="ctip" id="cstp" style="white-space:normal;width:330px"></div><div class="k" data-h="tot"><small>${CM==='eq'?'พอร์ตเปลี่ยนไปทั้งเดือน':'กำไรไม้ที่ปิดทั้งเดือน'} <span class="m">ⓘ</span></small><b class="${cls(tot)}">${money(tot)}</b></div>
+   <div class="k" data-h="pn"><small>วันบวก / วันลบ <span class="m">ⓘ</span></small><b><span class="w">${pos.length}</span> <span class="m" style="font-size:20px">/</span> <span class="l">${neg.length}</span></b></div>
+   <div class="k" data-h="best"><small>วันที่ดีสุด <span class="m">ⓘ</span></small><b class="w" style="font-size:22px">${best&&best[0].pl>0?money(best[0].pl)+` <span class="m" style="font-size:14px">${best[1]}/${CMO+1}</span>`:'–'}</b></div>
+   <div class="k" data-h="worst"><small>วันที่แย่สุด <span class="m">ⓘ</span></small><b class="l" style="font-size:22px">${worst&&worst[0].pl<0?money(worst[0].pl)+` <span class="m" style="font-size:14px">${worst[1]}/${CMO+1}</span>`:'–'}</b></div>
    <div class="m" style="font-size:12px;line-height:1.5">${CM==='eq'?'ตามพอร์ต = เงินในพอร์ตตอนสิ้นวัน เทียบเมื่อวาน ไม่นับฝาก/ถอน · ไม้ที่ถือข้ามวันคิดจากราคาปิดของวันนั้น':'ตามไม้ที่ปิด = รวมกำไรของไม้ที่ปิดในวันนั้น'}</div></div></div>`;
  $('#cp').onclick=()=>{if(--CMO<0){CMO=11;CY--}renderCal()};$('#cn').onclick=()=>{if(++CMO>11){CMO=0;CY++}renderCal()};
  if($('#ct'))$('#ct').onclick=()=>{CY=now.getUTCFullYear();CMO=now.getUTCMonth();renderCal()};
  $('#cmode').onclick=e=>{const b=e.target.closest('b');if(!b)return;CM=b.dataset.m;lset('v4-calm',CM);renderCal()};
+ // ชี้ตัวเลขสรุปเดือน -> แยกให้เห็นว่าเลขมาจากไหน (เงินโต = ไม้ที่ปิด − กำไรค้างจากเดือนก่อน + กำไรค้างไม้ที่ยังไม่ปิด)
+ {const nowS=Math.floor(Date.now()/1000)+TZ*3600,S=Date.UTC(CY,CMO,1)/1000,E=Math.min(Date.UTC(CY,CMO+1,1)/1000,nowS),endNow=E===nowS;
+  const mk=[];for(let d=1;d<=dim;d++){const o=DPL.get(key(d));if(o)mk.push(o)}
+  const p0=DPL.get(dkey(S-86400)),f0=p0?p0.flo:0,f1=mk.length?mk.at(-1).flo:0;
+  const real=sum(mk,o=>o.real),oth=sum(mk,o=>o.oth),eqT=sum(mk,o=>o.pl),clT=sum(days.map((_,i)=>CBD.get(key(i+1))).filter(Boolean),o=>o.pl);
+  const TR=RAW_TRADES.filter(inSelT),fd=t=>{const a=D(t);return a.getUTCDate()+'/'+(a.getUTCMonth()+1)};
+  const cin=p0?TR.filter(t=>t.t0<=S&&(t.open||t.t1>S)).map(t=>({t,f:flt(t,S)})):[];
+  const cout=mk.length?TR.filter(t=>t.t0<=E&&(t.open||t.t1>E)).map(t=>({t,f:(t.open&&endNow)?t.profit:flt(t,E)})):[];
+  const row=(l,v,b)=>`<div style="display:flex;justify-content:space-between;gap:14px"><span${b?'':' class="m"'}>${l}</span><b class="${b?cls(v):''}" style="font-weight:${b?700:500}">${money(v)}</b></div>`;
+  const tl=(a,txt)=>a.slice(0,3).map(({t,f})=>`<div class="m" style="font-size:12px;padding-left:10px">${t.side.toUpperCase()} ${t.vol} @${fmtP(t.entry)} เปิด ${fd(t.t0)} ${t.open?'ยังถืออยู่':'ปิด '+fd(t.t1)} · ${txt} ${money(f)}</div>`).join('')+(a.length>3?`<div class="m" style="font-size:12px;padding-left:10px">และอีก ${a.length-3} ไม้</div>`:'');
+  const hr='<div style="border-top:1px solid var(--sep);margin:6px 0"></div>',mn=MONTHS[CMO];
+  const H={
+   tot:CM==='eq'?`<b>เงินในพอร์ตโตขึ้นเดือน${mn}</b>`+row('',eqT,1)+hr+row('ไม้ที่ปิดในเดือนนี้',real)+
+     (Math.abs(f0)>=.005?row('หัก กำไรค้างที่นับไปเดือนก่อนแล้ว',-f0)+tl(cin,'ค้างตอนสิ้นเดือนก่อน'):'')+
+     row(endNow?'บวก กำไรค้างไม้ที่ยังไม่ปิด (ตอนนี้)':'บวก กำไรค้างไม้ที่ถือข้ามไปเดือนหน้า',f1)+tl(cout,endNow?'ตอนนี้':'ค้างตอนสิ้นเดือน')+
+     (Math.abs(oth)>=.005?row('ไม้ที่ไม่ใช่ทอง',oth):'')+hr+
+     `<div class="m" style="font-size:12px">= เงินในพอร์ตสิ้นเดือน ลบ สิ้นเดือนก่อน<br>ไม่นับฝาก / ถอน / โอนเข้า vault</div>`
+    :`<b>กำไรไม้ที่ปิดเดือน${mn}</b>`+row('',clT,1)+hr+`<div class="m" style="font-size:12px">รวมกำไรของไม้ที่ปิดในเดือนนี้ทั้งไม้<br>ไม่สนว่าไม้เปิดตั้งแต่เดือนไหน</div>`+hr+
+     row('ถ้าดูตามพอร์ต (เงินโตจริง)',eqT)+row('ต่างกัน',eqT-clT)+(Math.abs(eqT-clT)>=.005?`<div class="m" style="font-size:12px">ต่างเพราะมีไม้ถือข้ามเดือน กำไรค้างบางส่วน<br>ถูกนับไปอยู่อีกเดือน — สลับไป "ตามพอร์ต" แล้วชี้ดู</div>`:''),
+   pn:`<b>วันบวก / วันลบ</b><div class="m" style="font-size:12px">นับวันที่${CM==='eq'?'เงินในพอร์ตสิ้นวันสูงกว่า / ต่ำกว่าเมื่อวาน':'กำไรไม้ที่ปิดในวันนั้นรวมแล้วบวก / ลบ'}<br>วันที่ไม่มีอะไรเปลี่ยนไม่นับ</div>`,
+   best:`<b>วันที่ดีสุด</b><div class="m" style="font-size:12px">วันที่${CM==='eq'?'เงินในพอร์ตโตขึ้นมากสุดในเดือน (รวมไม้ที่ยังลอย)':'ไม้ที่ปิดรวมกันได้มากสุดในเดือน'}<br>กดที่ช่องวันในปฏิทินเพื่อดูว่ามาจากไม้ไหน</div>`,
+   worst:`<b>วันที่แย่สุด</b><div class="m" style="font-size:12px">วันที่${CM==='eq'?'เงินในพอร์ตหายมากสุดในเดือน (รวมไม้ที่ยังลอย)':'ไม้ที่ปิดรวมกันเสียมากสุดในเดือน'}<br>กดที่ช่องวันในปฏิทินเพื่อดูว่ามาจากไม้ไหน</div>`};
+  const st=$('#cstp'),box=st.parentElement;
+  box.querySelectorAll('.k[data-h]').forEach(k=>{k.style.cursor='help';
+   k.onmouseenter=()=>{st.innerHTML=H[k.dataset.h];st.style.display='block';const r=box.getBoundingClientRect(),kr=k.getBoundingClientRect();
+    st.style.left=(box.offsetWidth-st.offsetWidth)+'px';st.style.top=(kr.bottom-r.top+6)+'px'};
+   k.onmouseleave=()=>st.style.display='none'})}
  const tp=$('#ctp');$$('#calcard .cd.x').forEach(c=>{c.onmouseenter=()=>{const d=+c.dataset.d,o=days[d-1],r=c.parentElement.parentElement.getBoundingClientRect(),cr=c.getBoundingClientRect();
    tp.innerHTML=`<b>${TD[new Date(Date.UTC(CY,CMO,d)).getUTCDay()]} ${d}/${CMO+1}/${CY}</b>${o.live?' <span class="m">· ยังไม่จบวัน</span>':''}<br>${CM==='eq'?'พอร์ตเปลี่ยน':'กำไรไม้ที่ปิด'} <b class="${cls(o.pl)}">${money(o.pl)}</b>`+
     (CM==='eq'?`<br><span class="m">ปิดไม้ ${o.nC} ไม้ ${o.nC?money(o.real):''}${o.nO?` · ถือข้ามวัน ${o.nO} ไม้ ลอย ${money(o.flo)}`:''}</span><br><span class="m">เงินในพอร์ตสิ้นวัน ${money(o.eq,false)}${o.cash?` · ฝาก/ถอน ${money(o.cash)}`:''}</span>`:`<br><span class="m">ปิด ${o.nC} ไม้</span>`);
