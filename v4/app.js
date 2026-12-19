@@ -97,7 +97,10 @@ const OTHER=(typeof RAW_OTHER!=='undefined'?RAW_OTHER:[]).filter(inSel);
 const TRK=new Set(ACCTS.map(a=>a.login));
 // โปรไฟล์โบรกต่อบัญชี (build.py ใส่ให้จากชื่อ server) · กฎรหัสหมายเหตุ/ช่องทางเงินใช้เฉพาะ XM · โบรกอื่น = ดูบวก/ลบ + transfer
 const BRK=Object.fromEntries(ACCTS.map(a=>[a.login,a.broker||'generic'])),isXM=c=>BRK[c.acct]==='xm',HASXM=ACCTS.some(a=>a.broker==='xm'&&inSel({acct:a.login}));
-function ckind(c){const n=c.note||'';let m;if(isXM(c)){if(/^C[WN]-ERR/i.test(n))return 'err';if(/^(CD|EXP\d*)-/i.test(n))return 'dep';if(/^CW-/i.test(n))return 'wd';
+// ยกไปยกกลับ: โอนออกไปบัญชีหนึ่ง แล้วยอดเท่าเดิมกลับจากบัญชีเดียวกันใน 60 วัน (เช่น ย้ายไปทำเงื่อนไขเข้ากลุ่ม) = เงินก้อนเดิม ไม่ใช่ทุนใหม่ · RTP = รายการ -> คู่ของมัน
+const RTP=(()=>{const P=new Map(),op=[];for(const c of [...RAW_CASH].sort((a,b)=>a.t-b.t)){const m=/transfer\s+(?:to|from)\s*(\d+)/i.exec(c.note||'');if(!m||/\(MW\)/i.test(c.note))continue;const o=+m[1];if(o===+SET.vault||TRK.has(o))continue;
+ if(c.amt<0){op.push({c,o});continue}const i=op.findIndex(x=>x.o===o&&x.c.acct===c.acct&&Math.abs(x.c.amt+c.amt)<0.005&&c.t-x.c.t<=60*86400);if(i<0)continue;const x=op.splice(i,1)[0].c;P.set(x,c);P.set(c,x)}return P})();
+function ckind(c){if(RTP.has(c))return 'rt';const n=c.note||'';let m;if(isXM(c)){if(/^C[WN]-ERR/i.test(n))return 'err';if(/^(CD|EXP\d*)-/i.test(n))return 'dep';if(/^CW-/i.test(n))return 'wd';
  if(/\(MW\)/i.test(n))return c.amt>0?'dep':'wd'} // MW = กระเป๋าเงินในหน้าสมาชิก XM: เงินจากกระเป๋ามึงผ่านทางนี้ = ฝาก
  if((m=/transfer\s+(?:to|from)\s*(\d+)/i.exec(n))){const o=+m[1];if(o===+SET.vault)return SEL==='all'&&TRK.has(o)?'int':'vault';if(TRK.has(o))return SEL==='all'?'int':'trk';return 'own'}return c.amt>0?'dep':'wd'}
 // ช่องทางเงิน จากรหัสท้ายหมายเหตุ XM: -BWR = ธนาคาร (โอน/QR/Mobile Banking) · -BC = คริปโต · (MW) = กระเป๋า XM · EXP06/EXP01 = XM ล้างยอดติดลบ (build.py ย้ายเป็น kind other)
@@ -107,9 +110,9 @@ const CMN={bank:'ธนาคาร',crypto:'คริปโต',wallet:'กร�
 // XM: ถอนต้องคืนช่องทางที่ฝากจนครบยอดฝากของช่องทางนั้นก่อน ส่วนเกิน (กำไร) ถึงจะเลือกช่องทางได้
 const SRC=(()=>{const o={};for(const c of RAW_CASH){const k=ckind(c);if(k!=='dep'&&k!=='wd')continue;const m=cmeth(c),r=o[m]||(o[m]={dep:0,wd:0,n:0,last:0});
  if(k==='dep')r.dep+=c.amt;else r.wd-=c.amt;r.n++;r.last=Math.max(r.last,c.t)}for(const r of Object.values(o))r.owe=Math.max(0,r.dep-r.wd);return o})();
-const CKN={dep:'ฝากจริง',wd:'ถอนจริง',err:'ถอนแล้ว error ยกเลิก',vault:'vault',trk:'โอนกับบัญชีอื่นที่แอปดู',own:'โอนกับบัญชีเก่า/กระเป๋า XM',int:'โอนภายใน (หักล้างกัน)'};
+const CKN={dep:'ฝากจริง',wd:'ถอนจริง',err:'ถอนแล้ว error ยกเลิก',vault:'vault',trk:'โอนกับบัญชีอื่นที่แอปดู',own:'โอนกับบัญชีเก่า/กระเป๋า XM',rt:'ยกไปยกกลับ ไม่นับ',int:'โอนภายใน (หักล้างกัน)'};
 // แยกยอด: ทุน (เข้า) / ออก ไม่นับโอนภายใน · DEP − WD = เงินเข้าออกสุทธิเสมอ (กำไรจริงไม่เพี้ยน)
-function flows(C){const o={dep:0,wd:0,vault:0,own:0,trk:0,in:0,out:0,n:0};for(const c of C){const k=ckind(c);if(k==='int'||k==='err')continue;o.n++;
+function flows(C){const o={dep:0,wd:0,vault:0,own:0,trk:0,in:0,out:0,n:0};const S=new Set(C);for(const c of C){let k=ckind(c);if(k==='int'||k==='err')continue;if(k==='rt'){if(S.has(RTP.get(c)))continue;k='own'}o.n++; // ช่วงเวลาที่มีแค่ขาเดียว ต้องนับ ไม่งั้นกำไรจริงช่วงนั้นเพี้ยน
  if(k==='dep')o.dep+=c.amt;else if(k==='wd'||k==='rev')o.wd-=c.amt;else o[k]+=c.amt;
  if(k==='dep')o.in+=c.amt;else if(k==='wd'||k==='rev')o.out-=c.amt;else if(c.amt>0)o.in+=c.amt;else o.out-=c.amt}return o}
 const CASH=RAW_CASH.filter(inSel),FL=flows(CASH),DEP=Math.max(1,FL.in),WD=FL.out,EQ=sum(ACCTS.filter(a=>inSel({acct:a.login})),a=>a.equity||0);
